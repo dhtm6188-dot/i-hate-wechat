@@ -19,6 +19,9 @@ jobs:
           import re
           page = Path("index.html").read_text()
           assert "WebAssembly.instantiate" in page and "__WASM__" not in page
+          client = Path("product.html").read_text()
+          assert "<html data-product" in client and "__WASM__" not in client
+          assert "体验完整产品" in page
           images = re.findall(r"!\[[^\]]*\]\((docs/scenes/\d+\.png)\)", Path("README.md").read_text())
           assert images == [f"docs/scenes/{n}.png" for n in range(20)]
           form = Path(".github/ISSUE_TEMPLATE/moment-21.yml")

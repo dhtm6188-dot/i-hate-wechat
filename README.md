@@ -4,11 +4,23 @@
 
 看到朋友圈只剩一条横线，我想了半天，也没敢问她。后来我想，如果聊天名片上从来就没有朋友圈入口呢？
 
-我们把 20 个让人犯难的瞬间做成了一个 **Rust + WebAssembly 离线原型**。同一个人，同一件事，换一条产品规则，看看心里的负担会不会少一点。
+我们把 20 个让人犯难的瞬间做成了可以操作的对照，也把改过的规则放进了同一个 **Rust + WebAssembly 离线聊天客户端**。现在可以在一次连续操作中，试试这些选择能不能让人轻松一点。
 
 **[下载离线原型](https://github.com/dhtm6188-dot/i-hate-wechat/archive/refs/heads/main.zip) · [浏览 06–20](#更多瞬间) · [贡献第 21 个瞬间](https://github.com/dhtm6188-dot/i-hate-wechat/issues/new?template=moment-21.yml) · [看看其他人的提案](https://github.com/dhtm6188-dot/i-hate-wechat/issues)**
 
-解压后双击根目录的 `index.html`，点「全部 20 幕」可以直接跳转。电脑上按左右方向键切换场景，手机上点「熟悉的场景」和「我们的改法」对照看。熟悉的场景是静态演绎，改过的界面可以动手试。无需注册，不用启动服务器。
+## 体验完整产品
+
+解压后，双击根目录的 **product.html** 直接进入聊天。也可以打开 **index.html**，点顶部的「体验完整产品」。从聊天点左上角标志就能回到对比。两种入口都能离线打开。
+
+![聊天列表、身份切换和小满的对话](docs/client/desktop.png)
+
+先给小满留半句草稿，再换工作号，用右上角时钟把时间调到 23:00。给周老师写一条消息，看看发送按钮怎么变。切回生活号，草稿还在。
+
+[按 20 个瞬间逐个体验](docs/client.md)
+
+## 体验前后对比
+
+在对比页点「全部 20 幕」可以直接跳转。电脑上按左右方向键切换场景，手机上点「熟悉的场景」和「我们的改法」对照看。熟悉的场景是静态演绎，改过的界面可以动手试。无需注册，不用启动服务器。
 
 每幕都有一对红绿代码。**红色 −** 是我们根据界面体验写的旧规则，**绿色 +** 是原型正在使用的改法。两边都由这个项目的 [Rust 规则](src/stories/rules.rs)生成，不包含微信源码，也不推断微信服务器如何判定关系。
 
@@ -220,7 +232,7 @@ Issue 是公开的，请用化名和改写过的对话，不要贴真实聊天�
 
 人物、对话和新闻标题均为虚构。横线那一幕写的是看到空白时的猜测，不能据此判断他人的隐私设置。所有示例都打包在本地文件里，包括未展开的留言。请勿输入敏感信息。
 
-当前版本没有真实账户、跨设备通信、消息投递、远程存储或 AI 调用。刷新或重置会清空本页体验。除五秒撤销倒计时外，预约、到期和静音时长通过按钮演示，不会启动后台任务。投稿链接由你主动点击后才打开 GitHub。[旧版 Python 联网实验](https://github.com/dhtm6188-dot/i-hate-wechat/tree/legacy/python-chat)保留在独立分支，和这个离线原型分开。
+当前版本没有真实账户、跨设备通信、消息投递、远程存储或 AI 调用。默认刷新会清空本页体验。「我的」可选开启浏览器明文存档，请只使用虚构内容。预约、到期和静音按离线时钟运行，可主动快进，不会启动后台服务。投稿链接由你主动点击后才打开 GitHub。[旧版 Python 联网实验](https://github.com/dhtm6188-dot/i-hate-wechat/tree/legacy/python-chat)保留在独立分支，和这个离线原型分开。
 
 ## 本地开发
 
@@ -235,8 +247,9 @@ cargo run --locked --offline --bin package
 - [src/stories.rs](src/stories.rs) 定义 20 幕的文案、导航和前五幕。
 - [src/stories/extra.rs](src/stories/extra.rs) 实现第 06–20 幕的离线交互。
 - [src/stories/rules.rs](src/stories/rules.rs) 同时生成界面选项与红绿差异，保持两者一致。
-- [src/lib.rs](src/lib.rs) 管理身份、会话、留言、草稿与示例回复。
+- [src/lib.rs](src/lib.rs) 连接各页面和 WebAssembly 接口。
+- [src/product](src/product) 管理完整产品的身份、会话、收件箱、定时操作、动态和可选本机存档。
 - [ui](ui) 提供界面、样式和连接浏览器与 WebAssembly 的 JavaScript。
-- [package.rs](package.rs) 编译 Rust，把界面、图片和 WebAssembly 打包进单个 HTML 文件。修改后请重新生成根目录的 `index.html`，并按[离线验收清单](docs/check.md)检查。
+- [package.rs](package.rs) 编译 Rust，把界面、图片和 WebAssembly 打包进单个 HTML 文件。修改后请重新生成根目录的 `index.html` 和 `product.html`，并按[离线验收清单](docs/check.md)检查。
 
 代码使用 [MIT 许可](LICENSE)。这是独立的产品设计实验，与微信及腾讯没有隶属关系。项目名表达个人使用感受。

@@ -7,12 +7,94 @@ async function start(){
   const binary=Uint8Array.from(atob('__WASM__'), c=>c.charCodeAt(0));
   const {instance}=await WebAssembly.instantiate(binary,{});
   const engine=instance.exports;
-  let deadline=0, timer;
+  let deadline=0, timer, saved=false, savingFailed=false, pressed=false, composing=false;
+  const key='ihw-desk-v1';
+  const wall=()=>Math.floor(Date.now()/1000)-new Date().getTimezoneOffset()*60;
+  const write=text=>{for(const c of text) engine.input(c.codePointAt(0))};
+  const read=addr=>decode.decode(new Uint8Array(engine.memory.buffer,addr,engine.size()));
+  const field=()=>$('.modal-card')?$('.modal-card textarea'):$('textarea');
+  function warn(text){
+    const notice=document.createElement('div');
+    notice.className='flash';notice.textContent=text;
+    document.body.append(notice);setTimeout(()=>notice.remove(),4500);
+  }
+  function persist(action){
+    const text=read(engine.snapshot());
+    try{
+      if(text){
+        if(text.length>4000000)throw Error('limit');
+        localStorage.setItem(key,text);
+        saved=true;
+      }else if(saved||action==='reset'||action==='save-local'){
+        localStorage.removeItem(key);
+        saved=false;
+      }
+      savingFailed=false;
+    }catch{
+      if(!savingFailed)warn('浏览器未能更新本机存档，请检查存储权限或可用空间。');
+      savingFailed=true;
+    }
+  }
+  function updateClock(){
+    const t=engine.simulated_now();
+    const stamp=$('.clock');
+    if(stamp)stamp.lastChild.textContent=' '+[Math.floor(t/3600)%24,Math.floor(t/60)%60].map(n=>('0'+n).slice(-2)).join(':');
+    const pending=$('[data-until]');
+    if(pending)pending.textContent=Math.max(0,Number(pending.dataset.until)-t)+' 秒后送出 · 仅本机';
+  }
+  function startProduct(){
+    engine.clock(wall());
+    try{
+      const data=localStorage.getItem(key);
+      if(data){
+        if(data.length>4000000)throw Error('limit');
+        write(data);
+        saved=!!engine.restore(wall());
+        if(!saved)warn('无法识别本机存档，已用示例数据启动。');
+      }
+    }catch{ /* Storage is optional. */ }
+  }
+  document.addEventListener('compositionstart',()=>composing=true);
+  document.addEventListener('compositionend',()=>composing=false);
+  document.addEventListener('pointerdown',()=>pressed=true,true);
+  for(const type of ['pointerup','pointercancel','blur'])window.addEventListener(type,()=>pressed=false,true);
+  window.addEventListener('pagehide',()=>{
+    if(saved){write(field()?.value||'');engine.capture_draft(); persist('leave')}
+  });
+  setInterval(()=>{
+    const due=engine.clock(wall());
+    if(due&&!pressed&&!composing&&!dialog.open&&document.body.classList.contains('using'))dispatch('tick');
+    updateClock();
+  },220);
   function dispatch(action){
-    const draft=$('textarea')?.value || '';
-    for (const c of action+'\n'+draft) engine.input(c.codePointAt(0));
-    const addr=engine.run(), length=engine.size(), page=engine.page();
-    stage.innerHTML=decode.decode(new Uint8Array(engine.memory.buffer,addr,length));
+    const last=field();
+    const caret=last&&document.activeElement===last?[last.selectionStart,last.selectionEnd]:null;
+    const scroll=$('.log')?.scrollTop;
+    const pageTop=$('.sheet-page')?.scrollTop;
+    const listTop=$('.threads')?.scrollTop;
+    const draft=last?.value||'';
+    engine.clock(wall());
+    write(action+'\n'+draft);
+    const addr=engine.run(), page=engine.page();
+    stage.innerHTML=read(addr);
+    const holiday=$('.holiday-mini');
+    if(holiday)holiday.append($('.holiday').cloneNode());
+    const product=[1,2,4].includes(page);
+    document.body.classList.toggle('using',product);
+    persist(action);
+    updateClock();
+    if($('.flash')){const msg=$('.flash');setTimeout(()=>msg.remove(),3200)}
+    if($('.modal-card')){
+      $('.appbar').inert=true;
+      const behind=$('.shell')||$('.sheet-page');
+      if(behind)behind.inert=true;
+      ($('.modal-card textarea')||$('.modal-card button'))?.focus({preventScroll:true});
+    }
+    if($('.sheet-page')&&pageTop!==undefined&&!['publish','work','life','plaza','me'].includes(action))$('.sheet-page').scrollTop=pageTop;
+    if($('.threads')&&listTop!==undefined&&['tick','peek','mute','close','call','card','send-menu'].includes(action))$('.threads').scrollTop=listTop;
+    if(action==='tick'&&caret&&field()){
+      field().focus({preventScroll:true}); field().setSelectionRange(...caret);
+    }
     $('#home').hidden=page!==0;
     stage.hidden=page===0;
     document.body.classList.toggle('chat',page===1);
@@ -41,9 +123,10 @@ async function start(){
       tick();
     }else deadline=0;
     const log=$('.log');
-    if(log) log.scrollTop=log.scrollHeight;
+    if(log) log.scrollTop=scroll!==undefined&&['tick','card','clock','close','mute','peek','send-menu'].includes(action)?scroll:log.scrollHeight;
     if($('form textarea')) $('form .red').disabled=!$('form textarea').value.trim();
-    if(action==='send') $('textarea')?.focus({preventScroll:true});
+    if($('.compose-post textarea')) $('[data-act="publish"]').disabled=!$('.compose-post textarea').value.trim();
+    if(['cancel-send','call-text'].includes(action)) field()?.focus({preventScroll:true});
     if(page!==3 || /^(stories|scene-\d+|next-scene|prev-scene|reset)$/.test(action)) window.scrollTo(0,0);
   }
   document.addEventListener('change',e=>{
@@ -51,9 +134,12 @@ async function start(){
   });
   document.addEventListener('input',e=>{
     if(e.target.matches('form textarea')) $('form .red').disabled=!e.target.value.trim();
+    if(e.target.matches('.compose-post textarea')) $('[data-act="publish"]').disabled=!e.target.value.trim();
   });
   // Reorder while pressed. Pointer capture keeps the release tied to the original contact.
   document.addEventListener('pointerdown',e=>{
+    const thread=e.target.closest('.desk .thread');
+    if(thread && e.isPrimary && e.button===0)thread.setPointerCapture(e.pointerId);
     const row=e.target.closest('[data-act="open-person"]');
     if(!row || !e.isPrimary || e.button!==0) return;
     row.setPointerCapture(e.pointerId);
@@ -61,10 +147,15 @@ async function start(){
     row.addEventListener('lostpointercapture',()=>row.parentElement?.classList.remove('reordered'),{once:true});
   });
   document.addEventListener('click',e=>{
+    if(e.target.classList.contains('shade-panel'))return dispatch('close');
     const btn=e.target.closest('[data-act]');
     if(!btn) return;
     const action=btn.dataset.act;
     if(action==='reset') return dialog.showModal();
+    if(action==='save-local'&&!saved){
+      try{localStorage.setItem(key+'.check','1');localStorage.removeItem(key+'.check')}
+      catch{warn('此浏览器没有开放本机存储。本次仍可离线体验。');return}
+    }
     if(action==='confirm'){dialog.close();return dispatch('reset')}
     if(action==='mention'){
       const area=$('textarea');
@@ -78,6 +169,10 @@ async function start(){
   $('#cancel').onclick=()=>dialog.close();
   document.addEventListener('submit',e=>{e.preventDefault();dispatch('send')});
   document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&!dialog.open&&$('.modal-card')){dispatch('close');return}
+    if(!e.isComposing && e.key==='Enter'&&!e.shiftKey&&e.target.matches('.modal-card textarea')){
+      e.preventDefault();$('.modal-card .red')?.click();return;
+    }
     if(document.body.classList.contains('stories')&&!dialog.open&&!e.target.matches('textarea, select')&&!e.metaKey&&!e.altKey&&!e.ctrlKey){
       if(e.key==='ArrowRight') dispatch('next-scene');
       if(e.key==='ArrowLeft') dispatch('prev-scene');
@@ -87,6 +182,7 @@ async function start(){
       if(e.target.value.trim()) dispatch('send');
     }
   });
-  dispatch('stories');
+  startProduct();
+  dispatch((document.documentElement.hasAttribute('data-product')||location.hash==='#product'||location.pathname.endsWith('/product.html'))?'product':'stories');
 }
 start().catch(showError);

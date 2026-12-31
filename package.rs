@@ -36,6 +36,7 @@ fn main() -> std::io::Result<()> {
         .replace("/*CSS*/", &fs::read_to_string("ui/style.css")?)
         .replace("/*SCENES*/", &fs::read_to_string("ui/scenes.css")?)
         .replace("/*TOUR*/", &fs::read_to_string("ui/tour.css")?)
+        .replace("/*DESK*/", &fs::read_to_string("ui/desk.css")?)
         .replace("/*JS*/", &fs::read_to_string("ui/bridge.js")?);
     for (tag, file) in [
         ("__LOGO__", "assets/logo.svg"),
@@ -46,7 +47,15 @@ fn main() -> std::io::Result<()> {
         assert!(html.contains(tag));
         html = html.replace(tag, &base64(&fs::read(file)?));
     }
-    fs::write("index.html", html)?;
-    println!("Open index.html");
+    fs::write("index.html", &html)?;
+    // Standalone copy that opens directly in the full client, even after renaming.
+    let direct = html
+        .replacen("<html lang=", "<html data-product lang=", 1)
+        .replace(
+            "<title>I Hate WeChat · 20 个瞬间</title>",
+            "<title>I Hate WeChat · 离线聊天</title>",
+        );
+    fs::write("product.html", direct)?;
+    println!("Open index.html for the tour or product.html for the offline client");
     Ok(())
 }

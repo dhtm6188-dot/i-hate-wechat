@@ -93,7 +93,7 @@ impl Model {
     pub(super) fn scene_action(&mut self, cmd: &str, text: &str) {
         let show = &mut self.story;
         if show.index == 1 && show.draft_open {
-            self.drafts[0] = text.chars().take(500).collect()
+            self.desk.rooms[0].draft = text.chars().take(500).collect()
         }
         let to = match cmd {
             "prev-scene" => Some((show.index + CASES.len() - 1) % CASES.len()),
@@ -142,8 +142,8 @@ impl Model {
                 show.received = Some(Blocked)
             }
             "seal-restore" if show.index == 2 => show.received = None,
-            "tidy" if show.index == 3 => self.archived[1] = true,
-            "untidy" if show.index == 3 => self.archived[1] = false,
+            "tidy" if show.index == 3 => self.desk.rooms[1].archived = true,
+            "untidy" if show.index == 3 => self.desk.rooms[1].archived = false,
             "see-board" if show.index == 4 => show.board = true,
             "leave-board" if show.index == 4 => show.board = false,
             _ => {}
@@ -234,20 +234,20 @@ impl Model {
         if old {
             s+="</div><div class='ghost-input'><span>◉</span><i></i><span>☺</span><span>⊕</span></div>";
         } else if self.story.draft_open {
-            write!(s,"</div><div class='draft-editor'><textarea aria-label='私人草稿' maxlength='500' placeholder='比如：我可能要晚一点到…'>{}</textarea>{}</div>",esc(&self.drafts[0]),button("save-draft","存好，晚点再说","mini")).unwrap()
+            write!(s,"</div><div class='draft-editor'><textarea aria-label='私人草稿' maxlength='500' placeholder='比如：我可能要晚一点到…'>{}</textarea>{}</div>",esc(&self.desk.rooms[0].draft),button("save-draft","存好，晚点再说","mini")).unwrap()
         } else {
-            if self.story.paused || !self.drafts[0].is_empty() {
-                let t = if self.drafts[0].is_empty() {
+            if self.story.paused || !self.desk.rooms[0].draft.is_empty() {
+                let t = if self.desk.rooms[0].draft.is_empty() {
                     "草稿已清空".to_string()
                 } else {
-                    format!("草稿 · {}", esc(&self.drafts[0]))
+                    format!("草稿 · {}", esc(&self.desk.rooms[0].draft))
                 };
                 write!(s, "<div class='saved'>{t}</div>").unwrap();
             }
             s += "</div><div class='p-actions'>";
             s += &button(
                 "edit-draft",
-                if self.drafts[0].is_empty() {
+                if self.desk.rooms[0].draft.is_empty() {
                     "试着写几句"
                 } else {
                     "继续写草稿"
@@ -303,7 +303,7 @@ impl Model {
         if old {
             return format!("{}<div class='contact'>{}<b>陈一</b></div><div class='settings-row'>设置朋友权限 <span>›</span></div><div class='settings-row'>加入黑名单 <span>○</span></div><div class='shade'><div class='sheet'><small>确定要删除联系人「陈一」吗？</small><b>删除联系人</b><strong>取消</strong></div></div>",top("资料设置"),avatar(1));
         }
-        if self.archived[1] {
+        if self.desk.rooms[1].archived {
             format!("{}<div class='tidied'><span>✓</span><b>已从最近聊天收起</b><p>对方不会收到提示。<br>在「已收起」里还能找到陈一。</p>{}</div>",top("已收起"),button("untidy","放回列表","minor"))
         } else {
             format!("{}<div class='exchange'><time>去年 6 月 18 日</time>{}{}</div><div class='p-actions'>{}<small>保留记录，仅整理我的列表</small></div>",top("陈一"),line(7,"谢谢你帮我改完那份方案。",true),line(1,"小事！下次见。",false),button("tidy","收起会话","mini"))
@@ -318,7 +318,7 @@ impl Model {
             s+="<div class='subscription'><div><i>订</i>订阅号消息 <span>12</span></div><strong>明年的 AI 会比今年<br>可怕 10 倍？</strong><small>虚构标题 · 情境演绎</small></div>";
         }
         s += &row(0, "晚上吃什么？", "18:42");
-        if !self.archived[1] {
+        if !self.desk.rooms[1].archived {
             s += &row(1, "上次借你的书，读完再还就好。", "昨天")
         }
         if !old {
@@ -416,7 +416,7 @@ mod tests {
     #[test]
     fn drafted_text_stays_local_and_archive_preserves_messages() {
         let mut m = Model::default();
-        let old = m.messages.clone();
+        let old = m.desk.rooms[0].messages.clone();
         m.apply("scene-1", "");
         m.apply("edit-draft", "");
         m.apply("save-draft", "<草稿>");
@@ -424,12 +424,12 @@ mod tests {
         assert!(!m.phone(false).contains("正在输入"));
         m.apply("scene-3", "");
         m.apply("tidy", "");
-        assert!(m.archived[1]);
+        assert!(m.desk.rooms[1].archived);
         m.apply("untidy", "");
-        assert!(!m.archived[1]);
-        assert_eq!(old, m.messages);
+        assert!(!m.desk.rooms[1].archived);
+        assert_eq!(old, m.desk.rooms[0].messages);
         m.apply("personal", "");
-        assert_eq!(m.drafts[0], "<草稿>");
+        assert_eq!(m.desk.rooms[0].draft, "<草稿>");
     }
     #[test]
     fn anxiety_headline_only_in_fictional_example() {
