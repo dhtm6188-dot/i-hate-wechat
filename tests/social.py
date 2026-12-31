@@ -108,8 +108,32 @@ with sync_playwright() as pw:
             p.click("form .red")
             click("deliver-now")
 
+        def check_post_headers():
+            gaps = p.locator(".post-head").evaluate_all(
+                """heads => heads.map(head => {
+                const rect = selector => head.querySelector(selector).getBoundingClientRect();
+                const name = rect('b'), avatar = rect('.avatar'), stamp = rect('.post-stamp');
+                const line = head.querySelector('.post-byline');
+                const center = r => r.top + r.height / 2;
+                const tags = [...head.querySelectorAll('.tag')].filter(t => t.offsetWidth);
+                return name.width >= 28 && tags.length > 0 &&
+                  Math.abs(name.left-stamp.left) < 1 && Math.abs(center(avatar)-center(rect('.post-meta'))) < 2 &&
+                  Math.abs(center(name)-center(rect('.number-chip'))) < 1 &&
+                  tags.every(t => Math.abs(center(t.getBoundingClientRect())-center(name)) < 1) &&
+                  line.scrollWidth <= line.clientWidth + 1 &&
+                  rect('.post-more').left >= line.getBoundingClientRect().right;
+            })"""
+            )
+            assert gaps and all(gaps), (w, gaps)
+
         click("plaza")
+        check_post_headers()
         shot("plaza")
+        click("post-menu-0")
+        expect(p.locator(".all-topics .tag")).to_have_count(2)
+        click("discuss-0")
+        expect(p.locator(".discussion")).to_be_visible()
+        click("close")
         click("author-0")
         shot("card")
         click("follow-0")
@@ -144,12 +168,18 @@ with sync_playwright() as pw:
         click("tag-3")
         p.fill(".write-area textarea", "附近有好吃的面馆吗？")
         shot("compose")
+        for t in [0, 2, 4]:
+            click(f"tag-{t}")
         p.set_input_files(
             "#attachment",
             {"name": "菜单.txt", "mimeType": "text/plain", "buffer": b"my-noodles"},
         )
         text("菜单.txt")
         click("publish")
+        check_post_headers()
+        click("post-menu-0")
+        expect(p.locator(".all-topics .tag")).to_have_count(5)
+        click("close")
         text("附近有好吃的面馆吗？")
         text("菜单.txt")
         click("author-0")

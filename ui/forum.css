@@ -1,7 +1,7 @@
 /* The public square uses the same identity and clock as the inbox. */
 .desk .sheet-page.square{border:0;background:transparent;margin:0;padding:0;width:100%;border-radius:0}
 .board-wrap{width:min(890px,93%);margin:0 auto;padding:34px 0 40px}
-.board-top,.board-top>div,.board-meta,.board-meta>div,.board-search,.categories,.feed-nav,.post-head,.post-person,.labels,.post-tools,.post-tools button,.post-footer,.attach,.file-row,.write-area>div,.polish,.comment,.api-intro,.api-buttons,.post-type,.reply-box{display:flex;align-items:center}
+.board-top,.board-top>div,.board-meta,.board-meta>div,.board-search,.categories,.feed-nav,.post-tools,.post-tools button,.post-footer,.attach,.file-row,.write-area>div,.polish,.comment,.api-intro,.api-buttons,.post-type,.reply-box{display:flex;align-items:center}
 .board-top,.board-meta,.write-area>div,.file-row{justify-content:space-between}
 .board-top h2{font-size:32px;letter-spacing:-.045em}
 .desk .board-top .plain{font-size:13px;color:#76767f;margin-left:4px}
@@ -32,15 +32,44 @@
 .feed-nav .chosen{color:var(--red);font-weight:650;border-bottom:2px solid}
 .feed-nav select{cursor:pointer;margin-left:auto;border:0;background:white;font:inherit;color:#56565f;font-size:14px;min-width:90px;padding:7px 0}
 .desk .post{display:block;border:0;border-bottom:1px solid #eeeeF2;padding:22px 0 18px}
-.post-head{gap:12px;flex-wrap:wrap}
-.post-person{gap:11px;text-align:left;min-width:0;max-width:100%;overflow-wrap:anywhere}
-.post-person b{font-size:17px}
-.post-person small{display:block;margin-top:3px;font-size:12px}
-.post-person .avatar{width:46px;height:46px}
-.labels{gap:6px;flex-wrap:wrap}
-.labels .tag,.number-chip{font-size:12px;border-radius:7px;padding:3px 8px}
-.number-chip{border:1px solid #eddde2;background:#fdf9fb;color:#936075;white-space:nowrap;font-weight:550}
-.go-chat{margin-left:auto;font-size:14px;color:#b6344f;font-weight:550;padding:6px 2px}
+/* Align the name, number and topics on one line. The date starts under the
+   name, independent of the avatar and the trailing action. */
+.post-head{display:grid;grid-template-columns:minmax(0,1fr) 32px;gap:8px;align-items:start;container-type:inline-size}
+.post-person{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;align-items:start;text-align:left;width:100%}
+.post-person .avatar{width:44px;height:44px;margin-top:2px}
+.post-meta{display:grid;min-width:0;gap:5px}
+.post-byline{display:flex;align-items:center;gap:7px;min-width:0;max-width:100%}
+.post-byline b{font-size:16px;line-height:24px;white-space:nowrap;min-width:0;text-overflow:ellipsis;overflow:hidden;margin-right:3px}
+.post-meta .tag,.number-chip{display:inline-flex;align-items:center;flex:none;white-space:nowrap;font-size:12px;line-height:1;height:26px;border-radius:7px;padding:0 9px;font-weight:560}
+.post-meta .tag:before,.all-topics .tag:before{content:"";border-radius:50%;background:currentColor;width:5px;height:5px;margin-right:5px}
+.number-chip{border:1px solid #eddde2;background:#fdf9fb;color:#936075;font-variant-numeric:tabular-nums}
+.post-stamp{white-space:nowrap;font-size:12px;line-height:17px;color:#858b97}
+.square .post-more{display:grid;place-items:center;width:32px;height:32px;border-radius:9px;color:#79828f;margin-top:-3px}
+.post-more svg{stroke-width:3.2}
+.post-more:hover{background:#f5f6f8}
+@container (max-width:620px){
+ .post-person{grid-template-columns:40px minmax(0,1fr);gap:10px}
+ .post-person .avatar{width:40px;height:40px;margin-top:1px}
+ .post-byline{gap:5px}
+ .post-byline b{font-size:15px;line-height:22px;margin-right:1px}
+ .post-meta .tag,.number-chip{height:22px;padding:0 6px;font-size:11px;border-radius:6px}
+ .post-meta .tag:before{width:4px;height:4px;margin-right:4px}
+ .post-stamp{font-size:12px;line-height:16px}
+ .post-meta{gap:4px}
+ .square .post-more{margin-top:-5px}
+}
+/* Reserve space for a readable name instead of pushing tags onto the date.
+   The trailing control always opens the complete topic list and actions. */
+.post-more span{font-size:12px;font-weight:600}
+.all-topics{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.all-topics .tag{display:inline-flex;align-items:center;font-size:13px;padding:6px 9px}
+@container (max-width:560px){.post-head[data-topics="5"]>*{--extra-topics:none;--counter:block;--dots:none}}
+@container (max-width:485px){.post-head[data-topics="4"]>*{--extra-topics:none;--counter:block;--dots:none}}
+@container (max-width:406px){.post-head[data-topics="3"]>*{--extra-topics:none;--counter:block;--dots:none}}
+@container (max-width:324px){.post-head[data-topics="2"]>*{--extra-topics:none;--counter:block;--dots:none}}
+.post-meta .tag~.tag{display:var(--extra-topics,inline-flex)}
+.post-more svg{display:var(--dots,block)}
+.post-more span{display:var(--counter,none)}
 .post-body{padding:15px 0 12px;text-align:left;width:100%;font-size:17px;line-height:1.78;white-space:pre-wrap;overflow-wrap:anywhere}
 .post-body:hover:not(:disabled){color:#242329}
 .post-tools{gap:26px;margin-top:5px}
@@ -123,14 +152,7 @@
  .feed-nav select{font-size:13px;min-width:76px}
  .board-count{padding:9px 2px}
  .desk .post{padding:17px 0 12px}
- .post-person b{font-size:15px}
- .post-person{gap:8px}
- .post-person .avatar{height:38px;width:38px}
- .post-head{gap:6px 9px}
- .post-person small{font-size:11px}
- .number-chip,.labels .tag{font-size:11px;padding:2px 6px}
- .go-chat{font-size:13px}
- .labels{order:4;padding-left:46px;width:100%}
+ .post-head{gap:4px}
  .post-body{padding:12px 0;font-size:16px}
  .post-tools button{font-size:13px}
  .post-tools{gap:14px}
@@ -149,13 +171,11 @@
  .feed-nav{gap:12px}
  .post-tools{gap:9px}
  .post-tools button{font-size:12px}
- .post-head .number-chip{display:none}
  .tag{padding-inline:7px}
  .attach{gap:2px}
 }
 .square article button{margin-top:0}
 .square .post-person,.square .post-body{color:var(--ink)}
-.square .go-chat{color:#b6344f}
 .square .post .post-tools button{display:inline-flex}
 .square .post-tools .liked,.square .post-tools .bookmarked{color:var(--red)}
 .square .post .post-tools{color:#797f89}

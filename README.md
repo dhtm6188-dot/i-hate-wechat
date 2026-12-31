@@ -46,11 +46,12 @@
 - **逛完就到底。** 按发布时间或最近回复查看，不设热榜、公开点赞名单和在线名单，也不推送广场内容。
 
 <details>
-<summary>看发帖选题和作者名片</summary>
+<summary>看手机广场、发帖选题和作者名片</summary>
 
 <p align="center">
-  <img src="docs/client/composer.png" width="37%" alt="发布面馆求助，选择生活求助和吃喝玩乐两个话题">
-  <img src="docs/client/contact.png" width="37%" alt="从作者名片进入会话或关注作者">
+  <img src="docs/client/square-mobile.png" width="30%" alt="手机广场，昵称、聊天号和话题同排，时间在昵称下方">
+  <img src="docs/client/composer.png" width="30%" alt="发布面馆求助，选择生活求助和吃喝玩乐两个话题">
+  <img src="docs/client/contact.png" width="30%" alt="从作者名片进入会话或关注作者">
 </p>
 
 </details>

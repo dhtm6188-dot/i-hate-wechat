@@ -196,6 +196,8 @@ impl Desk {
         } else if let Some(i) = idx("mark-").filter(valid) {
             let m = &mut self.board.items[i];
             m.saved = !m.saved
+        } else if let Some(i) = idx("post-menu-").filter(valid) {
+            self.panel = Panel::PostMenu(i)
         } else if let Some(i) = idx("discuss-").filter(valid) {
             self.panel = Panel::Discuss(i)
         } else if let Some(i) = idx("author-").filter(valid) {

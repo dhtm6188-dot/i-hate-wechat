@@ -138,6 +138,7 @@ enum Panel {
     Bio,
     Compose,
     Discuss(usize),
+    PostMenu(usize),
     Author(usize),
     Interactions,
     Guide,

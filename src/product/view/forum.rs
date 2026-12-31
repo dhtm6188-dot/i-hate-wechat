@@ -15,7 +15,7 @@ fn tags(mask: u8) -> String {
     let mut s = String::new();
     for (i, name) in TOPICS.iter().enumerate() {
         if mask & (1 << i) != 0 {
-            s += &format!("<span class='tag t{i}'>• {name}</span>")
+            s += &format!("<span class='tag t{i}'>{name}</span>")
         }
     }
     s
@@ -69,7 +69,7 @@ impl Desk {
             } else {
                 "私下留言"
             },
-            "go-chat",
+            "red",
         )
     }
     fn post_row(&self, i: usize) -> String {
@@ -82,11 +82,31 @@ impl Desk {
         } else {
             self.when(p.at)
         };
-        let mut s=format!("<article class='post'><div class='post-head'><button class='post-person' data-act='author-{i}'>{}<span><b>{}</b><small>{when} · {}</small></span></button><span class='number-chip'># {}</span><div class='labels'>{}</div>",self.author_face(author),esc(self.author_name(author)),if m.question{"提问"}else{"分享"},self.number_for(author),tags(m.mask()));
-        if !mine {
-            s += &self.person_link(i)
-        }
-        s += "</div>";
+        let nickname = esc(self.author_name(author));
+        let number = self.number_for(author);
+        let topics = tags(m.mask());
+        let count = m.mask().count_ones();
+        let extra = count.saturating_sub(1);
+        let kind = if m.question { "提问" } else { "分享" };
+        let picture = self.author_face(author);
+        let more = icon("more");
+        let mut s = format!(
+            "<article class='post'>
+              <div class='post-head' data-topics='{count}'>
+                <button type='button' class='post-person' data-act='author-{i}' aria-label='查看{nickname}的名片'>
+                  {picture}
+                  <span class='post-meta'>
+                    <span class='post-byline'>
+                      <b>{nickname}</b><span class='number-chip'># {number}</span>{topics}
+                    </span>
+                    <small class='post-stamp'>{when} · {kind}</small>
+                  </span>
+                </button>
+                <button type='button' class='post-more' data-act='post-menu-{i}' aria-label='查看全部话题和帖子操作' aria-haspopup='dialog'>
+                  {more}<span>+{extra}</span>
+                </button>
+              </div>"
+        );
         write!(
             s,
             "<button class='post-body' data-act='discuss-{i}'>{}</button>",
@@ -305,6 +325,21 @@ impl Desk {
                 s += &red("reply-post", "回复");
                 s += "</div>";
                 "帖子讨论"
+            }
+            Panel::PostMenu(i) => {
+                let author = self.posts[i].author;
+                write!(
+                    s,
+                    "<div class='all-topics'>{}</div>",
+                    tags(self.board.items[i].mask())
+                )
+                .unwrap();
+                s += &action(&format!("author-{i}"), "查看名片");
+                s += &action(&format!("discuss-{i}"), "进入讨论");
+                if author != ME {
+                    s += &self.person_link(i);
+                }
+                "帖子操作"
             }
             Panel::Author(id) => {
                 let mine = id == ME;
