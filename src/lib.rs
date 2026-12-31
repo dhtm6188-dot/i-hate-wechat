@@ -1,4 +1,5 @@
-//! Offline chat and the twenty-moment tour share one in-memory model. Local saving is opt-in.
+//! Offline chat and the 22-moment tour share one in-memory model. Local saving is opt-in.
+mod limits;
 mod product;
 mod stories;
 use product::Desk;
@@ -86,6 +87,10 @@ impl Model {
                     self.desk.open(id);
                     self.page = Chats;
                 }
+            }
+            "try-publish" if self.page == Stories => {
+                self.desk.act(&mut self.page, "plaza", "");
+                self.desk.act(&mut self.page, "compose", "");
             }
             "storage-demo" if self.page == Me => {
                 self.desk.close();

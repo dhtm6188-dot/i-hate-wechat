@@ -33,7 +33,11 @@ fn main() -> std::io::Result<()> {
         std::process::exit(1)
     }
     let mut qr = String::new();
-    for (file, license) in [("qrcode.js", "qrcode.LICENSE"), ("jsQR.js", "jsQR.LICENSE")] {
+    for (file, license) in [
+        ("qrcode.js", "qrcode.LICENSE"),
+        ("jsQR.js", "jsQR.LICENSE"),
+        ("sha256.js", "sha256.LICENSE"),
+    ] {
         let notice = fs::read_to_string(format!("ui/vendor/{license}"))?;
         let source = fs::read_to_string(format!("ui/vendor/{file}"))?;
         qr.push_str(&format!("/*! {file}\n{notice}\n*/\n{source}\n;\n"));
@@ -50,7 +54,11 @@ fn main() -> std::io::Result<()> {
         .replace("/*GROUP*/", &fs::read_to_string("ui/group.css")?)
         .replace("/*JS*/", &fs::read_to_string("ui/bridge.js")?)
         .replace("/*VAULT*/", &fs::read_to_string("ui/vault.js")?)
-        .replace("/*JOINGROUP*/", &fs::read_to_string("ui/join.js")?)
+        .replace(
+            "/*JOINGROUP*/",
+            &fs::read_to_string("ui/join.js")?
+                .replace("/*GALLERY*/", &fs::read_to_string("ui/gallery.js")?),
+        )
         .replace("/*ASSISTANT*/", &fs::read_to_string("ui/assistant.js")?);
     for (tag, file) in [
         ("__LOGO__", "assets/logo.svg"),
@@ -66,7 +74,7 @@ fn main() -> std::io::Result<()> {
     let direct = html
         .replacen("<html lang=", "<html data-product lang=", 1)
         .replace(
-            "<title>I Hate WeChat · 21 个瞬间</title>",
+            "<title>I Hate WeChat · 22 个瞬间</title>",
             "<title>I Hate WeChat · 离线聊天</title>",
         );
     fs::write("product.html", direct)?;

@@ -144,7 +144,7 @@ impl Desk {
             .iter()
             .filter(|r| r.work == self.work && r.started && (r.invited || r.letter == Some(Sealed)))
             .count();
-        let mut s=format!("<div class='sheet-page square'><section class='board-wrap'><div class='board-top'><div><h2>聊天广场</h2>{}</div>{}</div><p class='intro'>分享日常，问个问题，找个聊得来的人。</p>",btn("guide","使用须知"),button("compose",if self.me().post.is_empty(){"＋ 发布内容"}else{"继续写草稿"},"new-post"));
+        let mut s=format!("<div class='sheet-page square'><section class='board-wrap'><div class='board-top'><div><h2>聊天广场</h2>{}</div>{}</div><p class='intro'>分享日常，问个问题，找个聊得来的人。</p><button class='hosted-only site-entry' data-group='gallery'>共享广场 · 跨设备收发原件 →</button>",btn("guide","使用须知"),button("compose",if self.me().post.is_empty(){"＋ 发布内容"}else{"继续写草稿"},"new-post"));
         write!(s,"<div class='board-search'>{}<input aria-label='搜索广场' type='search' maxlength='60' placeholder='搜话题、内容、昵称或用户号' value='{}'>{}{}</div>",symbol("search"),esc(&b.query),if b.applied.is_empty(){String::new()}else{tool("clear-search","close","清除搜索")},button("search","搜索","new-post")).unwrap();
         write!(
             s,
@@ -266,8 +266,8 @@ impl Desk {
                     self.me().post.chars().count()
                 );
                 s += &attachment(m, true);
-                s+=&format!("<div class='post-footer'><label class='attach'>{} 选择附件<input id='attachment' type='file' accept='image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime,application/pdf,text/plain'></label>{}{}</div>",symbol("link"),btn("discard-post","清空草稿"),red("publish","发布"));
-                s += "<small>可附图片、视频、PDF 或 TXT，最大 16 MiB。原件留在本机。</small>";
+                s+=&format!("<div class='post-footer'><label class='attach'>{} 原图 / 原视频 / 文件<input id='attachment' type='file' accept='image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif,video/mp4,video/webm,video/quicktime,application/pdf,text/plain'></label>{}{}</div>",symbol("link"),btn("discard-post","清空草稿"),red("publish","发布"));
+                s += "<small>图片 64 MiB · 视频 512 MiB · PDF / TXT 16 MiB。保留原件，仅此设备可见。</small>";
                 "发布内容"
             }
             Panel::Discuss(i) => {
@@ -409,7 +409,7 @@ impl Desk {
                 "我的互动"
             }
             Panel::Guide => {
-                s+="<div class='guide'><b>只在当前身份的广场里分享</b><p>生活和工作分开。点名字查看名片，想私聊可以先留一句。公开回复和私信是两回事。</p><b>按自己的节奏看</b><p>没有在线名单、热榜或推送。关注和收藏只对自己可见，点赞不公开名单或数量。</p><b>这是一份本机体验</b><p>帖子和互动不会传给其他用户。只有主动启用个人 API 后的提问、测试和润色会访问你填写的接口。不上传附件。</p></div>";
+                s+="<div class='guide'><b>只在当前身份的广场里分享</b><p>生活和工作分开。点名字查看名片，想私聊可以先留一句。公开回复和私信是两回事。</p><b>按自己的节奏看</b><p>没有在线名单、热榜或推送。关注和收藏只对自己可见，点赞不公开名单或数量。</p><b>本机广场</b><p>帖子和互动不会传给其他用户。自托管版可另进共享广场，主动选择原件分享。个人 API 只接收你发起的提问、测试或润色，不附带原件。</p></div>";
                 "广场使用须知"
             }
             _ => return String::new(),

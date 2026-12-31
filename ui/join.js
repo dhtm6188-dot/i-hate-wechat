@@ -21,7 +21,7 @@
     }
     function paint(name,title,content){
       version++;stop();mode=name;scope=engine.identity();
-      box.dataset.mode=name;
+      box.dataset.mode=name;box.setAttribute('aria-label',title);
       box.innerHTML='<div class="heading"><h3>'+title+'</h3>'+button('dismiss','×','dismiss')+'</div>'+content+'<p role="status" id="join-status"></p>';
       box.querySelector('.dismiss').setAttribute('aria-label','关闭');
       if(!box.open)box.showModal();
@@ -45,7 +45,7 @@
     async function request(route,data={}){
       if(!hosted)throw Error('本机版不连接群服务。');
       let res;
-      const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),12000);
+      const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),route==='share'?90000:12000);
       try{
         res=await fetch('/groups/'+route,{method:'POST',redirect:'error',credentials:'same-origin',cache:'no-store',
           signal:controller.signal,headers:{'Content-Type':'application/json','X-IHW':'1'},
@@ -62,7 +62,7 @@
         if(!live(v))return;
         if(e.status===401){
           resume=fn;
-          paint('login','连接共享群聊','<p>首次使用需要站点管理员提供的访问口令。口令与六位群号不同，不会放进二维码。当前浏览器保留 30 天身份，清除站点数据会失去它。</p><label>站点访问口令<input type="password" id="join-key" maxlength="256" autocomplete="off"></label>'+button('connect','连接此站点','red'));
+          paint('login','连接自托管站点','<p>首次使用需要站点管理员提供的访问口令。口令与六位群号不同，不会放进二维码。当前浏览器保留 30 天身份，清除站点数据会失去它。</p><label>站点访问口令<input type="password" id="join-key" maxlength="256" autocomplete="off"></label>'+button('connect','连接此站点','red'));
           $('#join-key').focus()
         }else say(e.message)
       }
@@ -225,13 +225,13 @@
       const label=m.file.type.startsWith('video/')?'加载视频':m.file.type.startsWith('image/')?'查看图片':'下载文件';
       return '<button class="remote-file" data-group="fetch-file" data-note="'+m.id+'">'+escape(m.file.name)+' · '+vault.bytes(m.file.size)+'<br>'+label+'</button>';
     }
-    async function binaryRequest(upload,payload,file){
+    async function binaryRequest(upload,payload,file,route){
       const header=new TextEncoder().encode(JSON.stringify({...payload,space:engine.identity()}));
       const prefix=new DataView(new ArrayBuffer(4));prefix.setUint32(0,header.length);
       const body=upload?new Blob([prefix,header,file]):header;
       const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),60000);
       try{
-        const response=await fetch('/groups/'+(upload?'upload':'download'),{method:'POST',credentials:'same-origin',cache:'no-store',redirect:'error',
+        const response=await fetch('/groups/'+(route||(upload?'upload':'download')),{method:'POST',credentials:'same-origin',cache:'no-store',redirect:'error',
           headers:{'X-IHW':'1','Content-Type':upload?'application/octet-stream':'application/json'},body,signal:ctl.signal});
         if(!response.ok)throw Error((await response.json().catch(()=>null))?.error||'文件传输失败，请稍后重试。');
         return upload?response.json():response.blob()
@@ -328,8 +328,26 @@
         }else say(e.message)
       }
     }
+    /*GALLERY*/
     async function handle(btn){
       const op=btn.dataset.group;
+      if(hosted){
+        if(op==='gallery')return gallery();
+        if(op==='older')return gallery(galleryPosts.at(-1).id);
+        if(op==='share-new')return shareNew();
+        if(op==='share-now')return shareFile();
+        if(op.startsWith('original-'))return fetchOriginal(btn,galleryPosts[Number(op.slice(9))]);
+        if(op.startsWith('unshare-')){
+          const post=galleryPosts[Number(op.slice(8))];
+          if(post?.mine){
+            if(!confirm('撤下这条分享？已下载的副本无法收回。'))return;
+            const v=version;
+            await request('unshare',{id:post.id});
+            if(live(v))return gallery();
+            return
+          }
+        }
+      }
       switch(op){
         case 'target-server':return setTarget(true);
         case 'target-local':return setTarget(false);
@@ -354,7 +372,7 @@
           if(!key)return say('请输入访问口令。');
           await request('connect',{key});
           if(!live(v))return;
-          const next=resume;resume=null;paint('loading','已连接','<p>正在读取群资料…</p>');await guarded(next);return;
+          const next=resume;resume=null;paint('loading','已连接','<p>正在读取站点资料…</p>');await guarded(next);return;
         }
         case 'publish':{
           const nick=$('#join-nick').value.trim();
@@ -406,7 +424,7 @@
     box.addEventListener('change',e=>{
       if(e.target.id==='shared-attachment'){
         const file=e.target.files[0];if(!file)return;
-        if(!file.size||file.size>vault.maxFile||!Object.hasOwn(vault.formats,file.type)||Array.from(file.name).length>100){
+        if(!file.size||file.size>vault.maxFile||['image/heic','image/heif'].includes(file.type)||!Object.hasOwn(vault.formats,file.type)||Array.from(file.name).length>100){
           say('请选择文件名不超过 100 字的图片、视频、PDF 或 TXT，最大 16 MiB。');e.target.value='';return
         }
         chosen={file,nonce:nonce()};say('');
@@ -418,7 +436,7 @@
     function onLink(){
       if(!hosted)return;
       const resetText=document.querySelector('#dialog p');
-      if(resetText)resetText.textContent='将清空本机消息、草稿和本机存档。服务器上的共享群与消息不会被清除。';
+      if(resetText)resetText.textContent='将清空本机消息、草稿和本机存档。服务器上的共享群、消息和广场分享不会被清除。';
       const match=/^#join=([1-9]\d{5})$/.exec(location.hash);
       if(match){history.replaceState(null,'',location.pathname);preview(match[1])}
       list(false)

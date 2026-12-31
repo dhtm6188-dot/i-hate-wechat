@@ -238,7 +238,7 @@ impl Desk {
                 }
                 "publish" if self.panel == Panel::Compose => {
                     let draft = &mut self.profiles[space].post;
-                    if draft.trim().is_empty() {
+                    if draft.trim().is_empty() && self.board.writing[space].data.is_empty() {
                         self.feedback = "先写点内容吧。".into();
                         return true;
                     }

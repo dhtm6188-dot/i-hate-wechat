@@ -71,13 +71,7 @@ fn put(
             )
             .map_err(|_| DB)?;
         if !known {
-            let total: i64 = tx
-                .query_row(
-                    "SELECT coalesce(sum(length(payload)),0) FROM media",
-                    [],
-                    |r| r.get(0),
-                )
-                .map_err(|_| DB)?;
+            let total = plaza::used(&tx, time)?;
             if total + data.len() as i64 > budget {
                 return Err((507, "站点附件容量已满。"));
             }
@@ -101,7 +95,8 @@ fn get(c: &Connection, v: &Value, who: &str, time: i64) -> Result<Vec<u8>> {
 }
 impl Site {
     pub fn media(&mut self, r: &mut Request) -> Result<(&'static str, Vec<u8>)> {
-        let upload = r.url() == "/groups/upload";
+        let board = matches!(r.url(), "/groups/part" | "/groups/fetch");
+        let upload = matches!(r.url(), "/groups/upload" | "/groups/part");
         let mime = if upload {
             "application/octet-stream"
         } else {
@@ -117,8 +112,20 @@ impl Site {
         let session = self.session(r, t).ok_or(LOGIN)?;
         self.rates.check(
             session.clone(),
-            if upload { "upload" } else { "download" },
-            if upload { 12 } else { 60 },
+            if board {
+                "transfer"
+            } else if upload {
+                "upload"
+            } else {
+                "download"
+            },
+            if board {
+                1024
+            } else if upload {
+                12
+            } else {
+                60
+            },
             t,
         )?;
         let size = r.body_length().ok_or(INVALID)?;
@@ -142,17 +149,33 @@ impl Site {
         let space = v["space"].as_u64().filter(|i| *i < 2).ok_or(INVALID)?;
         let who = hash(&format!("{session}/{space}"));
         if upload {
-            allowed(&self.db, &v, &who, t)?;
+            if !board {
+                allowed(&self.db, &v, &who, t)?;
+            }
             let bytes = size
                 .checked_sub(len + 4)
                 .filter(|n| *n > 0 && *n <= MAX)
                 .ok_or(TOO_BIG)?;
+            if board && bytes > 2 * 1024 * 1024 {
+                return Err(INVALID);
+            }
             let mut data = vec![0; bytes];
             reader.read_exact(&mut data).map_err(|_| INVALID)?;
-            let result = put(&mut self.db, &v, &who, now(), &data, self.media_limit)?;
+            let result = if board {
+                plaza::chunk(&mut self.db, &who, &v, &data, now(), self.media_limit)?
+            } else {
+                put(&mut self.db, &v, &who, now(), &data, self.media_limit)?
+            };
             Ok(("application/json", result.to_string().into_bytes()))
         } else {
-            Ok(("application/octet-stream", get(&self.db, &v, &who, t)?))
+            Ok((
+                "application/octet-stream",
+                if board {
+                    plaza::read(&self.db, &v)?
+                } else {
+                    get(&self.db, &v, &who, t)?
+                },
+            ))
         }
     }
 }

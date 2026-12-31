@@ -156,7 +156,7 @@ async function start(){
     const log=$('.log');
     if(log) log.scrollTop=scroll!==undefined&&['tick','card','clock','close','mute','peek','send-menu'].includes(action)?scroll:log.scrollHeight;
     if($('form textarea')) $('form .red').disabled=!$('form textarea').value.trim()&&!$('form .media-card');
-    if($('.compose-post textarea')) $('[data-act="publish"]').disabled=!$('.compose-post textarea').value.trim();
+    if($('.compose-post textarea')) $('[data-act="publish"]').disabled=!$('.compose-post textarea').value.trim()&&!$('.forum-modal .media-card');
     if(['cancel-send','call-text'].includes(action)) field()?.focus({preventScroll:true});
     if(action==='search'&&$('.board-search input'))$('.board-search input').focus({preventScroll:true});
     drain();
@@ -176,7 +176,7 @@ async function start(){
     if(e.target.matches('.find-number'))e.target.value=e.target.value.replace(/[^0-9]/g,'');
     if(e.target.matches('.write-area textarea'))$('#characters').textContent=Array.from(e.target.value).length+' / 2000';
     if(e.target.matches('form textarea')) $('form .red').disabled=!e.target.value.trim()&&!$('form .media-card');
-    if(e.target.matches('.compose-post textarea')) $('[data-act="publish"]').disabled=!e.target.value.trim();
+    if(e.target.matches('.compose-post textarea')) $('[data-act="publish"]').disabled=!e.target.value.trim()&&!$('.forum-modal .media-card');
   });
   // Reorder while pressed. Pointer capture keeps the release tied to the original contact.
   document.addEventListener('pointerdown',e=>{

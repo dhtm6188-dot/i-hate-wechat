@@ -14,7 +14,7 @@ struct Scene {
     before: &'static str,
     after: &'static str,
 }
-const CASES: [Scene; 21] = [
+const CASES: [Scene; 22] = [
     Scene {
         tab: "一条横线",
         title: "就一条横线，",
@@ -87,6 +87,15 @@ const CASES: [Scene; 21] = [
         rule:"先列出缓存和重复副本，勾选后预览能腾出多少空间。聊天记录和唯一的原件始终保留。",
         before:"我想腾点空间，又怕删错东西",
         after:"先看清会删什么，再决定",
+    },
+    Scene {
+        tab:"原画质",
+        title:"拍得很清楚，",
+        turn:"发出去就糊了？",
+        thought:"傍晚拍到三只鸟从湖面掠过。朋友在朋友圈看了半天，问我，哪儿有鸟？我又把原图私发了一遍。",
+        rule:"广场先显示小图，想看细节再打开原图。视频也保留原文件，点播放才加载。发一次就够了。",
+        before:"放大了，还是看不清",
+        after:"预览省流量，原件留细节",
     },
 ];
 #[derive(Default)]
@@ -182,7 +191,7 @@ impl Model {
             )
             .unwrap();
         }
-        html += "</div><label class='directory'>全部 21 幕 ⌄<select aria-label='跳到任一场景'>";
+        html += "</div><label class='directory'>全部 22 幕 ⌄<select aria-label='跳到任一场景'>";
         for (i, s) in CASES.iter().enumerate() {
             write!(
                 html,
@@ -200,7 +209,7 @@ impl Model {
         } else {
             "下一个瞬间"
         };
-        write!(html,"<section class='gallery{side}'><div class='story'><div class='kicker'>{:02} <span>/ 21</span></div><h1>{}<br><em>{}</em></h1><p class='thought'>{}</p><div class='change'><h3>我们想这样改</h3><p>{}</p></div>",n+1,c.title,c.turn,c.thought,c.rule).unwrap();
+        write!(html,"<section class='gallery{side}'><div class='story'><div class='kicker'>{:02} <span>/ 22</span></div><h1>{}<br><em>{}</em></h1><p class='thought'>{}</p><div class='change'><h3>我们想这样改</h3><p>{}</p></div>",n+1,c.title,c.turn,c.thought,c.rule).unwrap();
         let (removed, added) = DIFF[n];
         write!(html,"<div class='patch' aria-label='Rust 原型规则对比'><div><b>Rust · 规则对比</b><span>情境建模，非微信源码</span></div><code class='removed'>− {}</code><code class='added'>+ {}</code>",esc(removed),esc(added)).unwrap();
         if n == 0 {
@@ -223,7 +232,7 @@ impl Model {
             };
             write!(html,"<section class='sample {class}'><h2>{label}</h2><div class='phone scene{n}'><div class='sbar' aria-hidden='true'><b>9:41</b><i></i><svg width='49' height='12' viewBox='0 0 49 12'><path d='M1 10V8h2v2zm4 0V6h2v4zm4 0V4h2v6zm4 0V2h2v8zm4-6Q23-2 29 4l-2 2q-4-4-8 0zm3 3q3-3 6 0l-3 3zM32 2h14v8H32zm15 2h1v4h-1z' fill='currentColor'/></svg></div>{}<div class='indicator'></div></div><p class='caption'>{caption}</p></section>",self.phone(old)).unwrap();
         }
-        html += "</section><aside class='invite'><div><b>第 22 个瞬间，留给你。</b><p>哪一次，你明明只想说句话，却在屏幕前犹豫了很久？</p></div><a target='_blank' rel='noopener noreferrer' href='https://github.com/dhtm6188-dot/i-hate-wechat/issues/new?template=moment-22.yml'>去 GitHub 投稿 ↗</a></aside>";
+        html += "</section><aside class='invite'><div><b>第 23 个瞬间，留给你。</b><p>哪一次，你明明只想说句话，却在屏幕前犹豫了很久？</p></div><a target='_blank' rel='noopener noreferrer' href='https://github.com/dhtm6188-dot/i-hate-wechat/issues/new?template=moment-23.yml'>去 GitHub 投稿 ↗</a></aside>";
         html
     }
     fn phone(&self, old: bool) -> String {

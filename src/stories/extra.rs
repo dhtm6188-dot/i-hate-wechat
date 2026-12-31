@@ -1,4 +1,4 @@
-//! Standalone, in-memory exercises for moments 06–21. No OS or network actions.
+//! Standalone, in-memory exercises for moments 06–22. No OS or network actions.
 use super::{
     avatar, button, esc, line, row,
     rules::{Rules, AFTER},
@@ -56,6 +56,7 @@ pub(super) struct Experiments {
     liked: bool,
     vacation: bool,
     presenting: bool,
+    original: bool,
     storage: super::storage::Storage,
 }
 const WRONG: &str = "周六七天见！";
@@ -177,6 +178,7 @@ impl Experiments {
             (18, "like") => self.liked = !self.liked,
             (19, "avatar") => self.vacation = !self.vacation,
             (20, "share") => self.presenting = !self.presenting,
+            (22, "quality") => self.original = !self.original,
             (21, cmd) => self.storage.update(cmd),
             _ => {}
         }
@@ -199,9 +201,42 @@ impl Experiments {
             19 => self.avatar(r.shared_avatar),
             20 => self.share(r.show_private_preview),
             21 => self.storage.render(r.preview_cleanup),
+            22 => self.quality(r.keep_original),
             _ => unreachable!(),
         };
         format!("<div class='experiment'>{s}</div>")
+    }
+    fn quality(&self, keep: bool) -> String {
+        let sharp = keep && self.original;
+        let label = if sharp {
+            "原图"
+        } else if keep {
+            "预览"
+        } else {
+            "压缩后"
+        };
+        let state = if sharp { "sharp" } else { "soft" };
+        let image = include_str!("../../ui/lake.svg")
+            .replace("class=\"lake\"", "")
+            .replace("#555066", "#292638")
+            .replace("1.15", "1.85");
+        let mut s = top(if keep { "聊天广场" } else { "朋友圈" });
+        s += &format!("<div class='quality'><b>小满</b><p>看，湖面上有三只鸟！</p><div class='frame {state}'>{image}<span>{label}</span></div><small>湖边的傍晚 · 画质示意</small></div>");
+        if keep {
+            s += &actions(
+                mini(
+                    "quality",
+                    if sharp {
+                        "切回预览"
+                    } else {
+                        "查看原图"
+                    },
+                ) + &minor("try-publish", "去广场试发"),
+            );
+        } else {
+            s += &boxline(1, "哪儿有鸟？再发张原图吧。", false);
+        }
+        s
     }
     fn audience(&self, shared: bool) -> String {
         let mut s = top(if shared { "朋友圈" } else { "我的广场" });
@@ -640,8 +675,9 @@ mod tests {
             "avatar",
             "share",
             "pick-cache",
+            "quality",
         ];
-        for (num, cmd) in (6..=21).zip(commands) {
+        for (num, cmd) in (6..=22).zip(commands) {
             let before = x.render(num, &BEFORE, "123456");
             let after = x.render(num, &AFTER, "123456");
             assert_ne!(DIFF[num - 1].0, DIFF[num - 1].1);

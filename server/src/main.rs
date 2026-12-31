@@ -1,5 +1,6 @@
 //! Optional, single-instance service for shared groups. Local chats never enter this API.
 mod files;
+mod plaza;
 use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
@@ -67,6 +68,7 @@ fn db(path: &std::path::Path) -> rusqlite::Result<Connection> {
     CREATE TABLE IF NOT EXISTS notes(id INTEGER PRIMARY KEY,code TEXT REFERENCES rooms,who TEXT,body TEXT,created INTEGER,nonce TEXT,UNIQUE(code,who,nonce));
     CREATE INDEX IF NOT EXISTS note_page ON notes(code,id);")?;
     files::schema(&c)?;
+    plaza::schema(&c)?;
     Ok(c)
 }
 fn membership(c: &Connection, n: &str, who: &str) -> Result<Option<i64>> {
@@ -411,6 +413,13 @@ impl Site {
         let session = session.ok_or(LOGIN)?;
         let space = v["space"].as_u64().filter(|i| *i < 2).ok_or(INVALID)?;
         let who = hash(&format!("{session}/{space}"));
+        if matches!(a, "gallery" | "stage" | "share" | "unshare") {
+            self.rates.check(session, a, 60, t)?;
+            return Ok((
+                plaza::action(&mut self.db, a, &who, &v, t, self.media_limit)?,
+                None,
+            ));
+        }
         let limit = match a {
             "preview" => 20,
             "join" => 12,
@@ -467,7 +476,12 @@ fn main() -> std::result::Result<(), Box<dyn std::error::Error + Send + Sync>> {
             respond(r, 200, "text/html; charset=utf-8", html.as_bytes(), None);
             continue;
         }
-        if *r.method() == Method::Post && matches!(r.url(), "/groups/upload" | "/groups/download") {
+        if *r.method() == Method::Post
+            && matches!(
+                r.url(),
+                "/groups/upload" | "/groups/download" | "/groups/part" | "/groups/fetch"
+            )
+        {
             match site.media(&mut r) {
                 Ok((kind, data)) => respond(r, 200, kind, &data, None),
                 Err((status, msg)) => respond(

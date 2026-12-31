@@ -13,7 +13,7 @@ jobs:
       - run: cargo test --locked --offline
       - run: cargo run --locked --offline --bin package
       - run: cargo test --locked --manifest-path server/Cargo.toml
-      - name: Check both entry points, product screenshots and all 21 scenes
+      - name: Check both entry points, product screenshots and all 22 scenes
         run: |
           python3 - <<'PY'
           from pathlib import Path
@@ -24,17 +24,18 @@ jobs:
           assert "<html data-product" in client and "__WASM__" not in client
           assert "体验完整产品" in page
           images = re.findall(r"!\[[^\]]*\]\((docs/scenes/\d+\.png)\)", Path("README.md").read_text())
-          assert images == [f"docs/scenes/{n}.png" for n in range(21)]
-          form = Path(".github/ISSUE_TEMPLATE/moment-22.yml")
-          assert form.is_file() and "第 22 个瞬间" in form.read_text()
-          assert "template=moment-22.yml" in Path("README.md").read_text()
+          assert images == [f"docs/scenes/{n}.png" for n in range(22)]
+          form = Path(".github/ISSUE_TEMPLATE/moment-23.yml")
+          assert form.is_file() and "第 23 个瞬间" in form.read_text()
+          assert "template=moment-23.yml" in Path("README.md").read_text()
           readme = Path("README.md").read_text()
           assert readme.index("## 微信为什么让我这么累？") < readme.index("## 体验前后对比") < readme.index("## 从这些问题出发") < readme.index("## 完整产品")
           links = re.findall(r'data-act="scene-(\d+)"', page.split('<div class="problem-index">', 1)[1].split('<div class="why-next">', 1)[0])
-          assert sorted(map(int, links)) == list(range(21))
+          assert sorted(map(int, links)) == list(range(22))
           previews = re.findall(r'docs/client/[a-z-]+\.png', readme)
           assert "## 为什么选择 Rust" in readme and "## 存储空间与归档" in readme
-          assert {"docs/client/storage.png", "docs/client/cleanup.png", "docs/client/export.png",
+          assert {"docs/client/original-compose.png", "docs/client/original-post.png", "docs/client/original-view.png",
+                  "docs/client/storage.png", "docs/client/cleanup.png", "docs/client/export.png",
                   "docs/client/desktop.png", "docs/client/square.png", "docs/client/api.png",
                   "docs/client/assistant-group.png", "docs/client/assistant-draft.png",
                   "docs/client/invite-qr.png", "docs/client/join-preview.png", "docs/client/join-number.png",

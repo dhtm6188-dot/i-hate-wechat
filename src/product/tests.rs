@@ -377,7 +377,11 @@ fn media_descriptors_are_bounded_and_disallow_active_html() {
     let prefix = format!("media1:{}:", "b".repeat(64));
     assert!(media::descriptor(&(prefix.clone() + "9:text/html")).is_none());
     assert!(media::descriptor(&(prefix.clone() + "0:image/png")).is_none());
-    assert!(media::descriptor(&(prefix.clone() + "16777217:video/mp4")).is_none());
+    for (mime, mib) in [("video/mp4", 512), ("image/png", 64), ("text/plain", 16)] {
+        let cap = mib * 1024 * 1024;
+        assert!(media::descriptor(&format!("{prefix}{cap}:{mime}")).is_some());
+        assert!(media::descriptor(&format!("{prefix}{}:{mime}", cap + 1)).is_none());
+    }
     assert!(media::descriptor(&(prefix + "16777216:video/mp4")).is_some());
     assert!(!media::valid_name("../notes.txt"));
 }

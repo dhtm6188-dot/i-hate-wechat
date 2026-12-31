@@ -84,3 +84,12 @@ html:not([data-shared]) .hosted-only,.group-form:not(.shared-form) .shared-creat
 #join-panel .join-title{padding:9px 0}
 html[data-shared] .shared-form .group-expiry b{font-size:0}
 html[data-shared] .shared-form .group-expiry b::before{content:"有效期";font-size:14px}
+.site-entry{display:block;color:#ac1f3e;font-size:14px;margin:10px 0 18px;padding:6px 0}
+#join-panel[data-mode=gallery]{width:min(560px,94vw)}
+#site-file{width:100%;margin:10px 0}
+.site-post{margin-top:20px;border-top:1px solid var(--line);padding:18px 0 4px;overflow-wrap:anywhere}
+#join-panel .site-post p{color:var(--ink);font-size:15px;white-space:pre-wrap}
+#join-panel .site-post small{margin:3px 0}
+.site-media img,.site-media video{max-width:100%;max-height:50dvh;border-radius:12px;display:block;margin:8px 0}
+.site-media a,.remove-share{font-size:13px;text-decoration:none;color:#ac1f3e;display:inline-block;padding:9px 0}
+.remove-share{color:var(--muted)}

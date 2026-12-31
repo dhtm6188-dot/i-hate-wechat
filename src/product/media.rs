@@ -3,7 +3,7 @@
 use super::*;
 use std::fmt::Write;
 pub(super) const DRAFT: usize = usize::MAX;
-pub(super) const MAX_FILE: usize = 16 * 1024 * 1024;
+
 #[derive(Clone, Debug, PartialEq)]
 pub(super) struct FileRef {
     pub name: String,
@@ -19,18 +19,7 @@ pub(super) fn descriptor(s: &str) -> Option<(&str, usize, &str)> {
         || !id
             .bytes()
             .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
-        || !(1..=MAX_FILE).contains(&bytes)
-        || !matches!(
-            mime,
-            "image/png"
-                | "image/jpeg"
-                | "image/webp"
-                | "video/mp4"
-                | "video/webm"
-                | "video/quicktime"
-                | "application/pdf"
-                | "text/plain"
-        )
+        || !(1..=crate::limits::attachment_limit(mime)).contains(&bytes)
     {
         return None;
     }
@@ -174,6 +163,11 @@ impl Desk {
         self.files.insert((i, DRAFT), file);
         true
     }
+}
+#[no_mangle]
+pub extern "C" fn attachment_limit() -> usize {
+    crate::VIEW
+        .with(|v| crate::limits::attachment_limit(&std::mem::take(&mut v.borrow_mut().input)))
 }
 #[no_mangle]
 pub extern "C" fn inventory(export: u32) -> *const u8 {

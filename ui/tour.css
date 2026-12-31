@@ -171,3 +171,14 @@
  .space-meter{margin-bottom:3px}
  .space-check{font-size:12px}
 }
+.feature-pair{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.feature-pair .space-feature{grid-column:auto}
+@media(max-width:960px){.feature-pair{grid-template-columns:1fr;gap:8px}}
+.quality{background:white;padding:14px 16px}
+.quality b{color:#485f85}
+.quality p{margin:6px 0 12px}
+.quality small{display:block;margin-top:10px;color:#74747c}
+.quality .frame{position:relative;overflow:hidden;border-radius:10px}
+.quality svg{display:block;width:100%}
+.quality .soft svg{filter:blur(3.5px);transform:scale(1.04)}
+.quality .frame span{position:absolute;right:9px;bottom:9px;font-size:11px;letter-spacing:1px;color:white;background:#101729a8;border-radius:5px;padding:3px 7px}

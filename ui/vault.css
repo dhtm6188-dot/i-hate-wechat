@@ -61,3 +61,29 @@
 .remote-open a{color:var(--red);font-size:13px}
 .desk [data-busy] .red{opacity:.45;cursor:wait}
 .desk [data-busy] .media-pick,.desk [data-busy] .attach{color:var(--red)}
+.media-body .open-photo{display:block;position:relative;max-width:100%;padding:0;cursor:zoom-in}
+.open-photo span{position:absolute;right:7px;bottom:7px;background:#121621a8;color:white;font-size:11px;border-radius:6px;padding:3px 7px}
+form .open-photo span{display:none}
+#vault-panel:has(.hd-zoom){width:min(1080px,95vw)}
+.hd-zoom{max-height:65dvh;overflow:auto;border-radius:12px}
+.hd-zoom img{display:block;object-fit:contain;max-width:100%;max-height:65dvh;margin:auto;cursor:zoom-in}
+.hd-zoom img.actual{max-width:none;max-height:none;cursor:zoom-out}
+.check-hd{display:block;font-size:13px;color:#a3133b;padding:7px}
+@media(max-width:530px){.forum-modal .post-footer{flex-wrap:wrap;gap:6px}.forum-modal .post-footer .attach{font-size:12px}}
+.hd-zoom+.vault-actions{margin-top:16px;justify-content:space-between}
+.hd-zoom+.vault-actions a{text-decoration:none;border-radius:10px}
+.forum-modal .media-card .open-photo img.square-photo{max-height:110px}
+.forum-modal:has(.media-card) .write-area textarea{height:58px}
+@media(max-width:530px){
+ .forum-modal:has(.media-card) .write-area{margin-top:10px;padding:10px}
+ .forum-modal:has(.media-card) h4{margin:10px 0 7px}
+ .forum-modal .media-card .open-photo img.square-photo{max-height:76px}
+ .forum-modal .media-card .media-body{flex:none}
+ .forum-modal .media-card:has(.open-photo){display:flex;align-items:center;gap:10px}
+ .forum-modal .media-card:has(.open-photo) .media-actions{min-width:0;gap:2px 6px;padding:0}
+ .forum-modal .media-card:has(.open-photo) strong{flex-basis:100%}
+ .forum-modal .media-card:has(.open-photo) small{order:1}
+ .forum-modal .media-card:has(.open-photo) button{order:3}
+ .forum-modal .media-card:has(.open-photo) a{order:2}
+ .forum-modal .media-card .media-actions :is(a,button){padding:3px;font-size:12px}
+}

@@ -2,7 +2,7 @@
   // memory, the HTML tree and the text snapshot.
   const vault=(()=>{
     const panel=$('#vault-panel'), MiB=1024*1024, maxFile=16*MiB;
-    const formats={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','video/mp4':'mp4','video/webm':'webm','video/quicktime':'mov','application/pdf':'pdf','text/plain':'txt'};
+    const formats={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/heic':'heic','image/heif':'heif','video/mp4':'mp4','video/webm':'webm','video/quicktime':'mov','application/pdf':'pdf','text/plain':'txt'};
     const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     const bytes=n=>n<1024?n+' B':n<MiB?(n/1024).toFixed(1)+' KiB':(n/MiB).toFixed(2)+' MiB';
     const button=(op,label,cls='')=>'<button type="button" data-vault="'+op+'" class="'+cls+'">'+label+'</button>';
@@ -45,10 +45,29 @@
         });
       }else if(!memory.has(id))memory.set(id,{id,blob:file})
     }
-    const digest=async blob=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await blob.arrayBuffer())),n=>n.toString(16).padStart(2,'0')).join('');
-    async function identify(file){
-      if(!file.size||file.size>maxFile||!Object.hasOwn(formats,file.type))throw Error('请选择 16 MiB 以内的 JPG、PNG、WebP、MP4、MOV、WebM、PDF 或 TXT 文件。');
-      return 'media1:'+await digest(file)+':'+file.size+':'+file.type;
+    // Bound temporary buffers even when reading large camera files or ZIP members.
+    async function digest(blob,progress){
+      const hash=sha256.create(),step=2*MiB;
+      for(let at=0;at<blob.size;at+=step){
+        hash.update(await blob.slice(at,at+step).arrayBuffer());
+        progress?.(Math.min(100,Math.floor(100*(at+step)/blob.size)));
+      }
+      return hash.hex()
+    }
+    function mediaType(file){
+      if(!file.type||file.type==='application/octet-stream'){
+        const ext=file.name?.split('.').pop()?.toLowerCase();
+        if(ext==='heic'||ext==='heif')return 'image/'+ext;
+      }
+      return file.type
+    }
+    async function identify(file,progress){
+      const type=mediaType(file);
+      write(type);
+      const cap=engine.attachment_limit()/MiB;
+      if(!file.size||!Object.hasOwn(formats,type))throw Error('请选择非空的 JPG、PNG、WebP、HEIC、HEIF、MP4、MOV、WebM、PDF 或 TXT。');
+      if(file.size>cap*MiB)throw Error('这类文件最大 '+cap+' MiB。请选择较小的原件。');
+      return 'media1:'+await digest(file,progress)+':'+file.size+':'+type;
     }
     function inventory(exporting=false){
       const lines=read(engine.inventory(Number(exporting))).trimEnd().split('\n');
@@ -171,25 +190,46 @@
     async function populate(card,load=false){
       const {id,size,type}=ref(card.dataset.media);
       const area=card.querySelector('.media-body'),tools=card.querySelector('.media-actions');
-      const video=type.startsWith('video/');
-      if(video&&!load){
-        area.innerHTML=button('video','▷ 点按加载视频 · '+bytes(size),'file-play');return
-      }
+      const video=type.startsWith('video/'),photo=type.startsWith('image/');
       const record=await get(id);
       if(!card.isConnected)return;
       if(!record){area.textContent='原件不在本机，可从归档恢复。';return}
       const original=record.blob.slice(0,size,type);
-      if(type.startsWith('image/')){
+      if(!load){
+        const a=document.createElement('a');a.download=safeName(card.dataset.file);a.href=url(original);
+        a.textContent=photo?'下载原图':video?'下载原视频':'下载';tools.append(a)
+      }
+      if(video&&!load){
+        area.innerHTML=button('video','▷ 播放原视频 · '+bytes(size),'file-play');return
+      }
+      if(photo){
         let thumb;
         try{thumb=await thumbnail(original,id)}catch{thumb=original}
         if(!card.isConnected)return;
-        const img=new Image();img.alt=card.dataset.file;img.className='square-photo';img.src=url(thumb);area.replaceChildren(img)
+        const img=new Image();img.alt=card.dataset.file;img.className='square-photo';img.src=url(thumb);
+        area.innerHTML=button('full','', 'open-photo');
+        const preview=area.firstChild;
+        img.onerror=()=>{area.textContent='当前设备无法预览，可下载原图。'};
+        preview.setAttribute('aria-label','查看原图');preview.append(img);
+        preview.insertAdjacentHTML('beforeend','<span>查看原图</span>')
       }else if(video){
         const player=document.createElement('video');
         player.controls=true;player.playsInline=true;player.src=url(original);area.replaceChildren(player);
+        player.addEventListener('loadedmetadata',()=>{tools.querySelector('small').textContent=player.videoWidth+' × '+player.videoHeight+' · '+bytes(size)});
+        player.addEventListener('error',()=>{area.textContent='当前设备无法播放此格式，可下载原视频。'});
         player.play().catch(()=>{})
       }
-      const a=document.createElement('a');a.download=safeName(card.dataset.file);a.href=url(original);a.textContent='下载';tools.append(a)
+
+    }
+    function showPhoto(a,size){
+      open('原图','<div class="hd-zoom"><img alt=""></div><div class="vault-actions"><small>加载原图…</small></div>');
+      const img=panel.querySelector('img'),details=panel.querySelector('small');
+      details.after(a.cloneNode(true));
+      img.onload=()=>{details.textContent=img.naturalWidth+' × '+img.naturalHeight+' · '+bytes(size)};
+      img.onerror=()=>{details.textContent='无法预览，可下载原图。'};
+      img.src=a.href;img.alt=a.download;
+      img.onclick=()=>img.classList.toggle('actual');
+      details.parentElement.querySelector('a').className='red';
     }
     function paintFiles(){
       reader=new IntersectionObserver(items=>{
@@ -201,7 +241,7 @@
         const tools=el.querySelector('.media-actions'),meta=ref(el.dataset.media);
         tools.querySelector('strong').title=el.dataset.file;
         if(!tools.querySelector('[data-act]'))tools.insertAdjacentHTML('beforeend',button('forward','转发'));
-        if(!meta.type.startsWith('video/'))tools.querySelector('strong').insertAdjacentHTML('afterend','<small>'+bytes(meta.size)+'</small>');
+        tools.querySelector('strong').insertAdjacentHTML('afterend','<small>'+bytes(meta.size)+'</small>');
         reader.observe(el)
       }
     }
@@ -217,12 +257,16 @@
       if(!form||form.dataset.busy)return;
       form.dataset.busy='true';form.setAttribute('aria-busy','true');input.disabled=true;
       try{
-        const key=await identify(file);
+        const status=document.createElement('span');
+        status.setAttribute('role','status');status.className='check-hd';form.append(status);
+        let key;
+        try{key=await identify(file,n=>status.textContent='正在校验原件 · '+n+'%')}
+        finally{status.remove()}
         if(version!==session||!input.isConnected)return warn('页面已切换，请重新选择附件。');
         await serial(async()=>{
           if(version!==session||!input.isConnected)return;
           // Slice strips unneeded file metadata and decouples the stored blob from the picker.
-          await putOriginal(ref(key).id,file.slice(0,file.size,file.type));
+          await putOriginal(ref(key).id,file.slice(0,file.size,ref(key).type));
           if(version!==session||!input.isConnected)return warn('页面已切换，请重新选择附件。');
           if(!bind(target,name,key))return warn('当前会话无法添加此附件。');
           dispatch('attached')
@@ -402,7 +446,7 @@
         const v=await readAt(pos,30);
         if(v.byteLength!==30||v.getUint32(0,true)!==0x04034b50||v.getUint16(8,true)!==0)throw Error('不支持这种归档格式。');
         const n=v.getUint16(26,true),size=v.getUint32(18,true);
-        if(n>160||v.getUint16(28,true)!==0||size>32*MiB||pos+30+n+size>offset)throw Error('归档内容无效。');
+        if(n>160||v.getUint16(28,true)!==0||size>512*MiB||pos+30+n+size>offset)throw Error('归档内容无效。');
         const path=decode.decode(await zipFile.slice(pos+30,pos+30+n).arrayBuffer());
         if(!i&&path!=='manifest.json')throw Error('需要本应用导出的 ZIP。');
         const central=await readAt(directory,46+n);
@@ -476,6 +520,7 @@
       try{
         if(cmd==='close'){panel.close();return}
         if(cmd==='forward')return forward(card);
+        if(cmd==='full')return showPhoto(card.querySelector('a[download]'),ref(card.dataset.media).size);
         if(cmd==='video')return await populate(card,true);
         if(cmd.startsWith('to-'))return sendTo(cmd.slice(3));
         if(cmd.startsWith('export-')){el.textContent='正在归档…';return await backup(cmd.slice(7))}
@@ -495,5 +540,5 @@
       }catch(e){failed(e)}
       finally{el.disabled=false}
     });
-    return {setup,before,paintFiles,attach,dashboard:()=>dashboard().catch(failed),changeSaving,formats,maxFile,digest,recall,remember,bytes,open:()=>panel.open}
+    return {setup,before,showPhoto,paintFiles,attach,dashboard:()=>dashboard().catch(failed),changeSaving,formats,mediaType,maxFile,identify,digest,recall,remember,bytes,open:()=>panel.open}
   })();
