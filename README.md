@@ -56,88 +56,23 @@
 
 下面这 15 个瞬间，哪一个你也经历过？前五幕已经可以动手试。06 到 20 是方便讨论的编号，下一幕还没定。
 
-<table>
-  <thead>
-    <tr><th align="left" width="184">那一刻</th><th align="left" width="315">心里那句话</th><th align="left" width="336">想试的改法</th></tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td align="justify" valign="top"><strong>06&ensp;发动态没回私信</strong></td>
-      <td align="justify" valign="top">有空发张照片，就必须有空回你吗？</td>
-      <td align="justify" valign="top">工作生活分开，不推送个人活动记录。</td>
-    </tr>
-    <tr>
-      <td align="justify" valign="top"><strong>07&ensp;撤回了一条消息</strong></td>
-      <td align="justify" valign="top">改个错字，怎么都来问我撤了什么？</td>
-      <td align="justify" valign="top">发送前留几秒反悔，撤销后回到草稿。</td>
-    </tr>
-    <tr>
-      <td align="justify" valign="top"><strong>08&ensp;一句「在吗？」</strong></td>
-      <td align="justify" valign="top">你先说是什么事，我再决定在不在。</td>
-      <td align="justify" valign="top">首次联系时，提示对方直接说清来意。</td>
-    </tr>
-    <tr>
-      <td align="justify" valign="top"><strong>09&ensp;突然的视频通话</strong></td>
-      <td align="justify" valign="top">答应跟你聊天，就等于同意开视频？</td>
-      <td align="justify" valign="top">先发静默邀请，由我决定要不要接通。</td>
-    </tr>
-    <tr>
-      <td align="justify" valign="top"><strong>10&ensp;满屏的「收到」</strong></td>
-      <td align="justify" valign="top">八十三条「收到」，原通知去哪了？</td>
-      <td align="justify" valign="top">在原通知下自愿确认，回应折叠显示。</td>
-    </tr>
-    <tr>
-      <td align="justify" valign="top"><strong>11&ensp;凌晨一点的领导</strong></td>
-      <td align="justify" valign="top">你睡不着，为什么我也得跟着熬夜？</td>
-      <td align="justify" valign="top">深夜的工作消息默认等上班后再送达。</td>
-    </tr>
-    <tr>
-      <td align="justify" valign="top"><strong>12&ensp;不敢退出的老群</strong></td>
-      <td align="justify" valign="top">活动结束两年了，我还得留在这儿？</td>
-      <td align="justify" valign="top">临时群约定结束日期，到期自动归档。</td>
-    </tr>
-    <tr>
-      <td align="justify" valign="top"><strong>13&ensp;被拉进了陌生群</strong></td>
-      <td align="justify" valign="top">大家都在欢迎我，可我答应要来吗？</td>
-      <td align="justify" valign="top">先私下邀请，确认加入才进成员列表。</td>
-    </tr>
-    <tr>
-      <td align="justify" valign="top"><strong>14&ensp;突然跳动的列表</strong></td>
-      <td align="justify" valign="top">点的明明是女友，怎么进了工作群？</td>
-      <td align="justify" valign="top">按下时锁定会话，显示群名和总人数。</td>
-    </tr>
-    <tr>
-      <td align="justify" valign="top"><strong>15&ensp;临时联系变永久</strong></td>
-      <td align="justify" valign="top">买次家具，就得一直留着联系方式？</td>
-      <td align="justify" valign="top">临时聊天号到期失效，双方可见期限。</td>
-    </tr>
-    <tr>
-      <td align="justify" valign="top"><strong>16&ensp;免打扰还有红点</strong></td>
-      <td align="justify" valign="top">都说了免打扰，怎么还得挨个点掉？</td>
-      <td align="justify" valign="top">红点和未读数可一起隐藏，按需展开。</td>
-    </tr>
-    <tr>
-      <td align="justify" valign="top"><strong>17&ensp;不敢回第一句话</strong></td>
-      <td align="justify" valign="top">我只想回一句，没想陪你聊一晚上。</td>
-      <td align="justify" valign="top">回复后可暂时静音，自己定恢复时间。</td>
-    </tr>
-    <tr>
-      <td align="justify" valign="top"><strong>18&ensp;朋友圈点赞政治</strong></td>
-      <td align="justify" valign="top">给他点了赞，为什么没给我点一个？</td>
-      <td align="justify" valign="top">不公开点赞名单，只有发布者能看见。</td>
-    </tr>
-    <tr>
-      <td align="justify" valign="top"><strong>19&ensp;换头像也得犹豫</strong></td>
-      <td align="justify" valign="top">我喜欢这张照片，可领导会怎么想？</td>
-      <td align="justify" valign="top">生活号和工作号各用一套头像和昵称。</td>
-    </tr>
-    <tr>
-      <td align="justify" valign="top"><strong>20&ensp;共享屏幕弹私信</strong></td>
-      <td align="justify" valign="top">完了，全公司都看见我妈的消息了。</td>
-      <td align="justify" valign="top">演示模式隐藏通知正文、头像和预览。</td>
-    </tr>
-  </tbody>
-</table>
+| 那一刻 | 心里那句话 | 想试的改法 |
+| --- | --- | --- |
+| **06　发了朋友圈，没回私信** | 我有空发张照片，就必须有空回你吗？ | 工作和生活分开，不汇总或推送个人活动。 |
+| **07　撤回了一条消息** | 我改个错别字，换来三句「你刚才发了啥？」 | 发送前留几秒反悔时间，点撤销就退回草稿。 |
+| **08　「在吗？」** | 你先说什么事，我再决定在不在。 | 首次联系时，用「想说什么事？」引导直接说来意。 |
+| **09　突然的视频通话** | 同意跟你聊天，什么时候等于同意开视频了？ | 默认先发静默邀请，接收者决定是否接通。 |
+| **10　「收到请回复」** | 83 个人回复收到，原通知去哪了？ | 在原通知下自愿确认，回应折叠显示。 |
+| **11　凌晨一点的领导** | 你睡不着，为什么我要陪你？ | 工作号深夜默认预约到下个工作时段送达。 |
+| **12　不敢退的群** | 活动结束两年了，我还得留在这里？ | 临时群约定结束日，到期自动归档。 |
+| **13　突然被拉进群** | 大家都在欢迎我了，可我什么时候说过要来？ | 先私下邀请，确认加入后才显示在成员列表。 |
+| **14　会话列表突然跳动** | 我明明点的是女朋友，怎么打开了 128 人工作群？ | 按下时锁定目标，群聊输入框旁常显群名和人数。 |
+| **15　永久的临时联系人** | 我只是买了一次家具。 | 提供有期限的临时聊天号，双方都能看到到期日。 |
+| **16　免打扰还有红点** | 都说了免打扰，怎么还得挨个点掉？ | 允许同时隐藏红点和未读数，想看时再展开。 |
+| **17　不敢回第一句** | 我只想回你一句，没想陪你聊一晚上。 | 回复后可以选「晚点再提醒我」，只在自己这边静默。 |
+| **18　朋友圈点赞政治** | 你给他点了赞，怎么没给我点？ | 取消公开点赞名单，把回应留给发布者。 |
+| **19　换个头像也得想半天** | 这张照片我很喜欢，可领导看了会怎么想？ | 生活号和工作号各用自己的头像和昵称。 |
+| **20　共享屏幕弹出私信** | 完了，全公司都看见了。 | 一键演示模式隐藏通知正文、头像和会话预览。 |
 
 [看看每个改法还可能带来什么问题 →](docs/next-moments.md)
 
