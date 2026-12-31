@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>I Hate WeChat · 我喜欢聊天</title>
+<link rel="icon" href="data:image/svg+xml;base64,__LOGO__">
+<style>/*CSS*/</style></head>
+<body>
+<header><div class="bar">
+<button class="brand" data-act="home" aria-label="I Hate WeChat 首页"><img src="data:image/svg+xml;base64,__LOGO__" alt="">I&nbsp;<em>Hate</em>&nbsp;WeChat</button>
+<nav aria-label="主导航"><button data-act="home">我们的想法</button><button data-act="chat">聊天</button><button data-act="plaza">广场</button></nav>
+<div class="mode"><span>离线原型</span><button data-act="reset" title="重置体验" aria-label="重置体验"><svg width="17" height="17" viewBox="0 0 24 24"><path d="M4 10a8.5 8.5 0 1 1 1.5 8M4 4v6h6"/></svg></button></div>
+</div></header>
+<main>
+<section id="home">
+<div class="hero">
+<div class="manifesto">
+<h1>我讨厌微信。<br><em>我喜欢聊天。</em></h1>
+<p>有空发条动态，也可以没空回消息。<br>想和一个人说句话，也可以只说这一句。</p>
+<div class="cta"><button data-act="chat" class="red">体验聊天 <span>→</span></button><button class="text" data-act="letter">拆一封初次来信 ↗</button></div>
+</div>
+<img class="holiday" src="data:image/png;base64,__HOLIDAY__" alt="一个红色聊天气泡戴着墨镜，在太阳伞下悠闲地喝饮料">
+</div>
+<div class="ideas">
+<button data-act="letter"><svg viewBox="0 0 24 24"><rect x="2.5" y="4.5" width="19" height="15" rx="3.5"/><path d="m4 6 8 7 8-7"/></svg><strong>留句话，不用加好友</strong><span>给你聊天号就够了。第一条留言，要不要看由我决定。</span></button>
+<button data-act="personal"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg><strong>有空，也能晚点回</strong><span>不显示在线状态和已读。收起一段聊天，也不用向谁解释。</span></button>
+<button data-act="work"><svg viewBox="0 0 24 24"><rect x="2.5" y="7" width="19" height="13.5" rx="3"/><path d="M8 7V5q0-2 2-2h4q2 0 2 2v2M3 12q9 4 18 0M12 12.5v3"/></svg><strong>下班了，切回生活</strong><span>同事用工作号联系，朋友用生活号。私聊和群聊分开放。</span></button>
+<button data-act="plaza"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="m16.5 7.5-3 6-6 3 3-6z"/></svg><strong>广场，想逛再逛</strong><span>没有热榜和公众号推送。按时间看几条近况，翻完就回去。</span></button>
+</div>
+</section>
+<div id="screen" hidden></div>
+<div id="error" hidden role="alert">原型未能启动，请在支持 WebAssembly 的现代浏览器中打开。</div>
+<noscript>请启用 JavaScript 体验本地原型。</noscript>
+</main>
+<footer><span>Rust · WebAssembly</span><span>虚构对话，仅在本页演示。刷新后重置。</span></footer>
+<dialog><h2>重新体验？</h2><p>本页的消息和草稿都会清空。</p><div><button class="sub" id="cancel">取消</button><button class="red" data-act="confirm">重新开始</button></div></dialog>
+<script>/*JS*/</script>
+</body></html>
