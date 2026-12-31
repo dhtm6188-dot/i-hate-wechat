@@ -193,12 +193,12 @@ with sync_playwright() as pw:
         back()
         click("groups")
         click("open-4")
-        ask("这里是私人信息 @橘猫同学 只发这句")
+        ask("这里是私人信息 @橘猫AI助手 只发这句")
         text("回复 只发这句")
         assert calls[-1][2]["messages"][1]["content"] == "只发这句" and "私人信息" not in str(
             calls[-1][2]
         )
-        ask("@橘猫同学 稍后")
+        ask("@橘猫AI助手 稍后")
         back()
         click("direct")
         click("open-0")
@@ -208,7 +208,7 @@ with sync_playwright() as pw:
         click("groups")
         click("open-4")
         text("回复 稍后")
-        ask("@橘猫同学 失败")
+        ask("@橘猫AI助手 失败")
         text("HTTP 401")
         back()
         click("plaza")

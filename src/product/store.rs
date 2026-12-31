@@ -141,6 +141,8 @@ impl Desk {
         {
             return None;
         }
+        // Built-in contacts use the current product name. Do not edit message history.
+        d.rooms[CAT].name = NAMES[CAT].to_owned();
         for (i, r) in d.rooms.iter().enumerate() {
             if r.people > 1_000_000 || r.unread > 1_000_000 || r.acks > 1_000_000 {
                 return None;

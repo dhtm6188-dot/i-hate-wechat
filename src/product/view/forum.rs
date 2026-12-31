@@ -257,7 +257,7 @@ impl Desk {
                     "<div>{}<small id='characters'>{} / 2000</small></div></div>",
                     button(
                         "polish",
-                        &format!("{} 橘猫帮我润色", symbol("spark")),
+                        &format!("{} 橘猫AI助手润色", symbol("spark")),
                         "polish"
                     ),
                     self.me().post.chars().count()

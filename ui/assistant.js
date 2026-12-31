@@ -2,9 +2,9 @@
   const apiPanel=$('#api-panel'), connections=[null,null], calls=new Map();
   let generation=0, dialogTask=null, polishResult='', sourceText='';
   const voices=[
-    '你是橘猫同学。用自然、活泼的中文回答，给出具体有趣的建议，少用套话。',
-    '你是橘猫同学。用严谨、清晰的中文回答，区分事实和推测，不确定时如实说明。',
-    '你是橘猫同学。用温柔、体贴的中文回答，不催促，不替对方做决定。'
+    '你是橘猫AI助手。用自然、活泼的中文回答，给出具体有趣的建议，少用套话。',
+    '你是橘猫AI助手。用严谨、清晰的中文回答，区分事实和推测，不确定时如实说明。',
+    '你是橘猫AI助手。用温柔、体贴的中文回答，不催促，不替对方做决定。'
   ];
   function endpoint(text){
     let url;
@@ -66,12 +66,12 @@
         else persist('assistant-update');
       };
       ask(cfg,rest.join('\n'),voices[Number(voice)],controller.signal)
-        .then(value=>finish(1,value),e=>finish(0,'橘猫同学 · '+e.message));
+        .then(value=>finish(1,value),e=>finish(0,'橘猫AI助手 · '+e.message));
     }
   }
   const identityMatches=space=>engine.identity()===space;
   function setApiHTML(html){
-    apiPanel.innerHTML='<div class="heading"><h3>橘猫同学</h3><button class="api-x" data-api="close" aria-label="关闭">×</button></div>'+html+'<p role="status" class="api-status"></p>';
+    apiPanel.innerHTML='<div class="heading"><h3>橘猫AI助手</h3><button class="api-x" data-api="close" aria-label="关闭">×</button></div>'+html+'<p role="status" class="api-status"></p>';
     if(!apiPanel.open)apiPanel.showModal();
   }
   function openAPI(){
@@ -97,7 +97,7 @@
   }
   function polish(){
     const area=$('.write-area textarea');
-    if(!area?.value.trim())return warn('先写点内容，再请橘猫润色。');
+    if(!area?.value.trim())return warn('先写点内容，再请橘猫AI助手润色。');
     if(!connections[engine.identity()])return openAPI();
     sourceText=area.value;polishResult='';
     setApiHTML('<h4>润色广场正文</h4><p class="api-privacy">只发送下方文字。附件、作者和其他帖子都不会发送。结果由你选择是否采用。</p><pre id="polish-text"></pre><div class="api-buttons"><button data-api="close">保留原文</button><button class="red" data-api="polish">开始润色</button></div>');
@@ -130,7 +130,7 @@
       const testing=op==='test',cfg=testing?readConfig():connections[who];
       dialogTask=new AbortController();
       const signal=dialogTask.signal;
-      status.textContent=testing?'正在测试连接…':'橘猫正在润色…';
+      status.textContent=testing?'正在测试连接…':'橘猫AI助手正在润色…';
       for(const el of apiPanel.querySelectorAll('input, select, .api-buttons button:not([data-api="close"])'))el.disabled=true;
       const answer=await ask(cfg,testing?'你好，请只回复「连接成功」。':sourceText,
         testing?'请简短回复。':voices[engine.voice()]+' 请润色这段文字，保留原意和事实，不添加信息，只输出润色后的正文，最多 2000 字。',signal);

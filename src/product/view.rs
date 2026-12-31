@@ -418,9 +418,9 @@ impl Desk {
                 String::new()
             };
             let speaker = if m.kind == AI {
-                "<small>橘猫同学 · 本地示例</small>"
+                "<small>橘猫AI助手 · 本地示例</small>"
             } else if m.kind == GENERATED {
-                "<small>橘猫同学 · API 回复</small>"
+                "<small>橘猫AI助手 · API 回复</small>"
             } else {
                 ""
             };
@@ -432,7 +432,7 @@ impl Desk {
             write!(s,"<div class='talk {}'>{}<div class='talk-content'><div class='bubble {}'>{speaker}{photo}{body}</div><time>{stamp}</time></div></div>",if mine{"own"}else{""},avatar(face),if mine{"mine"}else{""}).unwrap()
         }
         if self.ai.active.values().any(|&room| room == i) {
-            s += "<p class='hint' role='status'>橘猫同学正在思考…</p>";
+            s += "<p class='hint' role='status'>橘猫AI助手正在思考…</p>";
         }
         s += "</div>";
         if r.archived {
@@ -498,7 +498,7 @@ impl Desk {
             "写点什么…".into()
         };
         let mention = if i != CAT && !r.outbound {
-            btn("mention", "@橘猫同学")
+            btn("mention", "@橘猫AI助手")
         } else {
             String::new()
         };
@@ -506,7 +506,7 @@ impl Desk {
             s += &hint(if i == CAT {
                 "个人 API 已开启 · 发送本次问题，可能计费"
             } else {
-                "仅 @橘猫同学 后的提问会发给个人 API，可能计费"
+                "仅 @橘猫AI助手 后的提问会发给个人 API，可能计费"
             });
         }
         let receiver = if r.group() {
@@ -532,9 +532,9 @@ impl Desk {
         s += &action(
             "api",
             if self.ai.enabled[self.work as usize] {
-                "橘猫同学 · 管理个人 API"
+                "橘猫AI助手 · 管理个人 API"
             } else {
-                "橘猫同学 · 接入个人 API"
+                "橘猫AI助手 · 接入个人 API"
             },
         );
         s += &action("bio", "编辑广场简介");

@@ -169,7 +169,10 @@ async function start(){
     if(action==='confirm'){clearAssistant();dialog.close();return dispatch('reset')}
     if(action==='mention'){
       const area=$('textarea');
-      if(!area.value.includes('@橘猫同学')) area.value='@橘猫同学 '+area.value;
+      const tag=btn.textContent.trim();
+      if(!area.value.includes(tag)){
+        area.value=area.value.includes('@橘猫同学') ? area.value.replace('@橘猫同学',tag) : tag+' '+area.value;
+      }
       area.dispatchEvent(new Event('input',{bubbles:true}));
       area.focus();
       return;

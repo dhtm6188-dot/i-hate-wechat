@@ -17,7 +17,12 @@ pub(super) fn question(id: usize, r: &Room, text: &str) -> Option<String> {
     if id == CAT {
         return Some(text.trim().to_owned());
     }
-    let (_, prompt) = text.split_once("@橘猫同学")?;
+    // Preserve the first-mention boundary, including older saved drafts.
+    let prompt = ["@橘猫AI助手", "@橘猫同学"]
+        .into_iter()
+        .filter_map(|tag| text.split_once(tag))
+        .min_by_key(|(prefix, _)| prefix.len())?
+        .1;
     Some(prompt.trim().to_owned())
 }
 impl Assistant {

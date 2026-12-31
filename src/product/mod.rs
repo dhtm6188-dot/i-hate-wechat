@@ -448,7 +448,7 @@ impl Desk {
         };
         if let Some(prompt) = prompt {
             if prompt.is_empty() {
-                room.push(EVENT, "请在 @橘猫同学 后面写下问题。", t)
+                room.push(EVENT, "请在 @橘猫AI助手 后面写下问题。", t)
             } else if authorized && self.ai.enabled[room.work as usize] {
                 self.ai.enqueue(id, room.work, style, prompt);
             } else {

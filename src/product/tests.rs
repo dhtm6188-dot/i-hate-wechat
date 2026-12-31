@@ -37,7 +37,7 @@ fn sealed_means_no_preview_and_no_reply() {
 fn no_second_note_or_fake_reply() {
     let mut m = start();
     run(&mut m, &["plaza", "write"]);
-    m.apply("send", "@橘猫同学 hi");
+    m.apply("send", "@橘猫AI助手 hi");
     m.apply("deliver-now", "");
     m.apply("send", "more");
     assert_eq!(m.desk.rooms[OUT].messages.len(), 1);
@@ -210,17 +210,36 @@ fn only_explicit_ai_questions_leave_the_chat_and_not_on_undo() {
     m.apply("send", "普通消息");
     run(&mut m, &["deliver-now"]);
     assert!(m.desk.ai.authorized.is_empty());
-    m.apply("send", "不要发送这句话 @橘猫同学 给个建议");
+    m.apply("send", "不要发送这句话 @橘猫AI助手 给个建议");
     assert!(m.desk.ai.authorized.contains(&0));
     m.apply("cancel-send", "");
     assert!(m.desk.ai.authorized.is_empty());
     assert_eq!(
-        assistant::question(0, &m.desk.rooms[0], "私人内容 @橘猫同学 只发这个"),
+        assistant::question(0, &m.desk.rooms[0], "私人内容 @橘猫AI助手 只发这个"),
         Some("只发这个".into())
     );
-    assert!(assistant::question(OUT, &m.desk.rooms[OUT], "@橘猫同学 首条留言").is_none());
+    assert!(assistant::question(OUT, &m.desk.rooms[OUT], "@橘猫AI助手 首条留言").is_none());
     assert!(assistant::question(0, &m.desk.rooms[0], "普通聊天").is_none());
     run(&mut m, &["me", "save-local"]);
     let d = Desk::restore(&m.desk.snapshot(), START).unwrap();
     assert_eq!(d.ai.enabled, [false, false]);
+}
+
+#[test]
+fn renamed_assistant_keeps_old_drafts_and_original_messages() {
+    let mut m = start();
+    m.desk.save = true;
+    m.desk.rooms[CAT].name = "橘猫同学".into();
+    let old = "前文 @橘猫同学 周末去哪儿？";
+    m.desk.rooms[0].draft = old.into();
+    m.desk.rooms[0].push(MINE, old, START);
+    let d = Desk::restore(&m.desk.snapshot(), START).unwrap();
+    assert_eq!(d.rooms[CAT].name, "橘猫AI助手");
+    assert_eq!(d.rooms[0].messages.last().unwrap().body, old);
+    for tag in ["@橘猫同学", "@橘猫AI助手"] {
+        assert_eq!(
+            assistant::question(0, &d.rooms[0], &format!("前文 {tag} 周末去哪儿？")).as_deref(),
+            Some("周末去哪儿？")
+        );
+    }
 }
