@@ -81,6 +81,11 @@ impl Model {
         }
         self.desk.process();
         match cmd {
+            "storage-demo" if self.page == Me => {
+                self.desk.close();
+                self.open_story("scene-20");
+                self.scene_action("after", "");
+            }
             "stories" => {
                 self.page = Stories;
                 self.desk.close()

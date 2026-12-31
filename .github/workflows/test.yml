@@ -13,7 +13,7 @@ jobs:
       - run: cargo test --locked --offline
       - run: cargo run --locked --offline --bin package
       - run: cargo test --locked --manifest-path server/Cargo.toml
-      - name: Check both entry points, product screenshots and all twenty scenes
+      - name: Check both entry points, product screenshots and all 21 scenes
         run: |
           python3 - <<'PY'
           from pathlib import Path
@@ -24,14 +24,14 @@ jobs:
           assert "<html data-product" in client and "__WASM__" not in client
           assert "体验完整产品" in page
           images = re.findall(r"!\[[^\]]*\]\((docs/scenes/\d+\.png)\)", Path("README.md").read_text())
-          assert images == [f"docs/scenes/{n}.png" for n in range(20)]
-          form = Path(".github/ISSUE_TEMPLATE/moment-21.yml")
-          assert form.is_file() and "第 21 个瞬间" in form.read_text()
-          assert "template=moment-21.yml" in Path("README.md").read_text()
+          assert images == [f"docs/scenes/{n}.png" for n in range(21)]
+          form = Path(".github/ISSUE_TEMPLATE/moment-22.yml")
+          assert form.is_file() and "第 22 个瞬间" in form.read_text()
+          assert "template=moment-22.yml" in Path("README.md").read_text()
           readme = Path("README.md").read_text()
           assert readme.index("## 微信为什么让我这么累？") < readme.index("## 体验前后对比") < readme.index("## 从这些问题出发") < readme.index("## 完整产品")
           links = re.findall(r'data-act="scene-(\d+)"', page.split('<div class="problem-index">', 1)[1].split('<div class="why-next">', 1)[0])
-          assert sorted(map(int, links)) == list(range(20))
+          assert sorted(map(int, links)) == list(range(21))
           previews = re.findall(r'docs/client/[a-z-]+\.png', readme)
           assert {"docs/client/desktop.png", "docs/client/square.png", "docs/client/api.png",
                   "docs/client/assistant-group.png", "docs/client/assistant-draft.png",

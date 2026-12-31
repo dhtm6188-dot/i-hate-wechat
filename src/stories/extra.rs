@@ -1,4 +1,4 @@
-//! Standalone, in-memory exercises for moments 06–20. No OS or network actions.
+//! Standalone, in-memory exercises for moments 06–21. No OS or network actions.
 use super::{
     avatar, button, esc, line, row,
     rules::{Rules, AFTER},
@@ -56,6 +56,7 @@ pub(super) struct Experiments {
     liked: bool,
     vacation: bool,
     presenting: bool,
+    storage: super::storage::Storage,
 }
 const WRONG: &str = "周六七天见！";
 const QUESTION: &str = "在吗？";
@@ -176,6 +177,7 @@ impl Experiments {
             (18, "like") => self.liked = !self.liked,
             (19, "avatar") => self.vacation = !self.vacation,
             (20, "share") => self.presenting = !self.presenting,
+            (21, cmd) => self.storage.update(cmd),
             _ => {}
         }
     }
@@ -196,6 +198,7 @@ impl Experiments {
             18 => self.like(r.public_likes),
             19 => self.avatar(r.shared_avatar),
             20 => self.share(r.show_private_preview),
+            21 => self.storage.render(r.preview_cleanup),
             _ => unreachable!(),
         };
         format!("<div class='experiment'>{s}</div>")
@@ -636,8 +639,9 @@ mod tests {
             "like",
             "avatar",
             "share",
+            "pick-cache",
         ];
-        for (num, cmd) in (6..=20).zip(commands) {
+        for (num, cmd) in (6..=21).zip(commands) {
             let before = x.render(num, &BEFORE, "123456");
             let after = x.render(num, &AFTER, "123456");
             assert_ne!(DIFF[num - 1].0, DIFF[num - 1].1);

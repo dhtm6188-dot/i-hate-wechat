@@ -41,4 +41,5 @@ comparisons! {
     public_likes: bool = true => false;
     shared_avatar: bool = true => false;
     show_private_preview: bool = true => false;
+    preview_cleanup: bool = false => true;
 }

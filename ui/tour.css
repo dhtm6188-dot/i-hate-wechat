@@ -138,3 +138,36 @@
  .tourbar .scene-tabs button[aria-pressed=true] span{display:none}
  .directory{padding:10px 6px}
 }
+.problem-index .space-feature{grid-column:1/-1;display:flex;align-items:center;gap:13px;background:var(--rose);border:0;border-radius:15px;padding:14px 18px;color:var(--ink);font-size:16px;font-weight:600}
+.space-feature b{color:white;background:var(--red);border-radius:9px;padding:3px 7px;font-size:13px;font-variant-numeric:tabular-nums}
+.problem-index .space-feature i{margin-left:auto;flex:none;color:#bf1039;font-size:14px}
+.phone.scene20 .storage-demo{flex:1;display:flex;flex-direction:column;min-height:0;align-items:stretch;gap:8px;text-align:center;padding:10px 16px;overflow:auto}
+.storage-demo>*{flex:none}
+.space-total b{display:block;font-size:32px;letter-spacing:-.04em;line-height:1.4;font-variant-numeric:tabular-nums}
+.space-meter{width:100%;height:10px;border-radius:6px;overflow:hidden;margin:4px 0 8px}
+.space-item,.space-original>div{display:flex;align-items:center;font-size:14px;gap:7px;min-height:43px;text-align:left}
+.space-item i{width:8px;height:8px;border-radius:50%;background:#7f91bc}
+.space-item.cache i{background:#30a383}
+.space-item.copies i{background:#dfa34b}
+.space-item span,.space-original b{margin-left:auto;font-size:13px;font-weight:530}
+.space-item b,.space-item small{width:25px;text-align:center}
+.space-item b{border:1px solid #d9d9de;border-radius:7px;line-height:23px}
+.space-item[aria-pressed=true] b{color:white;background:var(--red);border-color:var(--red)}
+.space-item[aria-pressed=true]{font-weight:600}
+.space-item.protected{border-top:1px solid var(--line)}
+.storage-demo .mini{margin-top:auto}
+.storage-demo .space-original{background:white;border-radius:15px;padding:6px 12px;margin-top:16px}
+.space-original>div+div{border-top:1px solid #eee}
+.space-thought,.space-check{margin:auto 0;color:#51515b;text-align:left;line-height:1.85;font-size:13px}
+.space-check{background:var(--gray);padding:12px;border-radius:14px}
+.space-check strong{display:block;color:#176340;font-size:15px;margin:5px 0}
+@media(max-width:640px){
+ .problem-index .space-feature{padding:12px;gap:9px;font-size:14px}
+ .problem-index .space-feature i{font-size:0}
+ .problem-index .space-feature i:after{content:'→';font-size:17px}
+ .phone.scene20 .storage-demo{gap:4px;padding:3px 13px}
+ .space-total b{font-size:28px}
+ .space-item{min-height:39px}
+ .space-meter{margin-bottom:3px}
+ .space-check{font-size:12px}
+}

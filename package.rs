@@ -64,7 +64,7 @@ fn main() -> std::io::Result<()> {
     let direct = html
         .replacen("<html lang=", "<html data-product lang=", 1)
         .replace(
-            "<title>I Hate WeChat · 20 个瞬间</title>",
+            "<title>I Hate WeChat · 21 个瞬间</title>",
             "<title>I Hate WeChat · 离线聊天</title>",
         );
     fs::write("product.html", direct)?;

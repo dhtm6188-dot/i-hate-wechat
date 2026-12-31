@@ -1,7 +1,8 @@
-//! Twenty everyday dilemmas and the changes they inspired.
+//! Twenty-one everyday dilemmas and the changes they inspired.
 use super::*;
 mod extra;
 mod rules;
+mod storage;
 use rules::{Footer, AFTER, BEFORE, DIFF};
 
 struct Scene {
@@ -13,7 +14,7 @@ struct Scene {
     before: &'static str,
     after: &'static str,
 }
-const CASES: [Scene; 20] = [
+const CASES: [Scene; 21] = [
     Scene {
         tab: "一条横线",
         title: "就一条横线，",
@@ -78,6 +79,15 @@ const CASES: [Scene; 20] = [
     Scene { tab:"点赞名单",title:"你给他点赞了，",turn:"怎么没给我？",thought:"我明明只是喜欢那张照片。后来每划过一条动态，都要想一下谁和谁是共同好友。",rule:"点赞作为私下回应，只给作者看。不公开名单，也不挂一个可供比较的总数。",before:"一次喜欢，变成一份名单",after:"把喜欢只说给作者听" },
     Scene { tab:"头像自由",title:"换个头像，",turn:"还要想想领导。",thought:"我很喜欢那张戴着夸张墨镜的旅行照。可明早九点，我就得顶着这张脸进项目群。",rule:"生活号和工作号各用自己的头像和昵称。换之前标明影响哪个身份，另一边保持原样。",before:"一个头像应付所有场合",after:"工作照和度假照都能留下" },
     Scene { tab:"屏幕共享",title:"共享的是屏幕，",turn:"还有我的私信？",thought:"我正在投影汇报，家人的一句私事突然弹到了右上角。关掉通知的那一秒，全场都看完了。",rule:"演示模式隐藏本应用的通知正文、头像和会话预览，结束后再恢复。其他应用的通知仍由系统管理。",before:"一条私信，整个会议室都看见",after:"投影上只留下汇报内容" },
+    Scene {
+        tab:"手机存储",
+        title:"聊了几年天，",
+        turn:"占了几十 GB。",
+        thought:"我想拍张新照片，手机却说空间不足。我的微信已经占了几十 GB。群里的视频我舍得删，可家人发来的那段语音呢？",
+        rule:"先列出缓存和重复副本，勾选后预览能腾出多少空间。聊天记录和唯一的原件始终保留。",
+        before:"我想腾点空间，又怕删错东西",
+        after:"先看清会删什么，再决定",
+    },
 ];
 #[derive(Default)]
 pub(super) struct Show {
@@ -161,7 +171,7 @@ impl Model {
         let mut html = String::from(
             "<div class='tourbar'><div class='scene-tabs' role='group' aria-label='本组场景'>",
         );
-        let group = n / 5 * 5;
+        let group = (n / 5 * 5).min(CASES.len().saturating_sub(5));
         for (i, s) in CASES.iter().enumerate().skip(group).take(5) {
             write!(
                 html,
@@ -172,7 +182,7 @@ impl Model {
             )
             .unwrap();
         }
-        html += "</div><label class='directory'>全部 20 幕 ⌄<select aria-label='跳到任一场景'>";
+        html += "</div><label class='directory'>全部 21 幕 ⌄<select aria-label='跳到任一场景'>";
         for (i, s) in CASES.iter().enumerate() {
             write!(
                 html,
@@ -190,7 +200,7 @@ impl Model {
         } else {
             "下一个瞬间"
         };
-        write!(html,"<section class='gallery{side}'><div class='story'><div class='kicker'>{:02} <span>/ 20</span></div><h1>{}<br><em>{}</em></h1><p class='thought'>{}</p><div class='change'><h3>我们想这样改</h3><p>{}</p></div>",n+1,c.title,c.turn,c.thought,c.rule).unwrap();
+        write!(html,"<section class='gallery{side}'><div class='story'><div class='kicker'>{:02} <span>/ 21</span></div><h1>{}<br><em>{}</em></h1><p class='thought'>{}</p><div class='change'><h3>我们想这样改</h3><p>{}</p></div>",n+1,c.title,c.turn,c.thought,c.rule).unwrap();
         let (removed, added) = DIFF[n];
         write!(html,"<div class='patch' aria-label='Rust 原型规则对比'><div><b>Rust · 规则对比</b><span>情境建模，非微信源码</span></div><code class='removed'>− {}</code><code class='added'>+ {}</code>",esc(removed),esc(added)).unwrap();
         if n == 0 {
@@ -213,7 +223,7 @@ impl Model {
             };
             write!(html,"<section class='sample {class}'><h2>{label}</h2><div class='phone scene{n}'><div class='sbar' aria-hidden='true'><b>9:41</b><i></i><svg width='49' height='12' viewBox='0 0 49 12'><path d='M1 10V8h2v2zm4 0V6h2v4zm4 0V4h2v6zm4 0V2h2v8zm4-6Q23-2 29 4l-2 2q-4-4-8 0zm3 3q3-3 6 0l-3 3zM32 2h14v8H32zm15 2h1v4h-1z' fill='currentColor'/></svg></div>{}<div class='indicator'></div></div><p class='caption'>{caption}</p></section>",self.phone(old)).unwrap();
         }
-        html += "</section><aside class='invite'><div><b>第 21 个瞬间，留给你。</b><p>哪一次，你明明只想说句话，却在屏幕前犹豫了很久？</p></div><a target='_blank' rel='noopener noreferrer' href='https://github.com/dhtm6188-dot/i-hate-wechat/issues/new?template=moment-21.yml'>去 GitHub 投稿 ↗</a></aside>";
+        html += "</section><aside class='invite'><div><b>第 22 个瞬间，留给你。</b><p>哪一次，你明明只想说句话，却在屏幕前犹豫了很久？</p></div><a target='_blank' rel='noopener noreferrer' href='https://github.com/dhtm6188-dot/i-hate-wechat/issues/new?template=moment-22.yml'>去 GitHub 投稿 ↗</a></aside>";
         html
     }
     fn phone(&self, old: bool) -> String {

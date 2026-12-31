@@ -90,7 +90,7 @@ impl Desk {
             return format!("<section class='veil'><div>{}<h2>演示模式已开启</h2><p>本页的头像、会话、通知和动态都已隐藏。<br>其他应用的通知仍由系统管理。</p>{}</div></section>",icon("shield"),red("present","结束演示，恢复显示"));
         }
         let mut s = String::from("<section class='desk'>");
-        s+=&format!("<div class='appbar'><button class='brand' data-act='stories' aria-label='返回 20 个瞬间'><i></i>I&nbsp;<em>Hate</em>&nbsp;WeChat</button><div class='desk-nav' role='navigation'>");
+        s+=&format!("<div class='appbar'><button class='brand' data-act='stories' aria-label='返回 21 个瞬间'><i></i>I&nbsp;<em>Hate</em>&nbsp;WeChat</button><div class='desk-nav' role='navigation'>");
         for (key, label, id, on) in [
             ("chat", "聊天", "chat", page == Chats),
             ("plaza", "广场", "feed", page == Plaza),
@@ -574,6 +574,7 @@ impl Desk {
         s += &action("present", "开启演示模式");
         s += &action("help", "完整产品使用指引");
         s += "</div><div class='options'>";
+        s += &action("storage-demo", "存储空间 · 试试模拟清理");
         s += &action(
             "save-local",
             if self.save {
@@ -588,7 +589,7 @@ impl Desk {
             "默认刷新即重置。开启后会在本机明文保存两种身份的对话、草稿和设置。请只输入虚构内容。"
         });
         s += &action("reset", "清空并重置体验");
-        s += &action("stories", "返回 20 个对比场景");
+        s += &action("stories", "返回 21 个对比场景");
         s += "</div></div>";
         s
     }
@@ -749,7 +750,7 @@ impl Desk {
             }
             Help => {
                 body+="<div class='guide'><b>用一段对话试试</b><p>给小满发消息，五秒内撤回。点输入框旁的时钟，可以回复后静音。陈一还有一条视频邀请。</p><b>再换个身份</b><p>在生活和工作之间切换，看看各自的草稿、初次来信、群聊和广场。在生活号点「＋」，选择阿简或输入名片上的六位用户号。</p><b>把时间调到深夜</b><p>点右上时钟，快进到 23:00。工作号默认预约到早上。试试到期的临时群和七天号码。</p><b>想要一点安静</b><p>点聊天标题设置免打扰。点盾牌暂时遮住整个应用。本机群不跨设备。共享群通过自托管站点收发，个人 API 只在主动启用后使用。</p></div>";
-                body += &action("stories", "回看 20 个对比场景");
+                body += &action("stories", "回看 21 个对比场景");
                 "使用指引"
             }
             Panel::None => return String::new(),
