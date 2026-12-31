@@ -22,21 +22,28 @@ async function start(){
   const write=text=>{for(const c of text) engine.input(c.codePointAt(0))};
   const read=addr=>decode.decode(new Uint8Array(engine.memory.buffer,addr,engine.size()));
   const field=()=>$('.modal-card')?$('.modal-card textarea'):$('.board-search input')||$('textarea');
+  /*VAULT*/
   /*JOINGROUP*/
   function warn(text){
     const notice=document.createElement('div');
     notice.className='flash';notice.textContent=text;
     document.body.append(notice);setTimeout(()=>notice.remove(),4500);
   }
+  let storageBlocked=false,baseSnapshot=null;
   function persist(action){
+    if(storageBlocked)return;
     const text=read(engine.snapshot());
     try{
       if(text){
-        if(text.length>4000000)throw Error('limit');
-        localStorage.setItem(key,text);
+        if(new Blob([text]).size>4*1024*1024)throw Error('limit');
+        if(text===baseSnapshot)return;
+        if(localStorage.getItem(key)!==baseSnapshot){
+          storageBlocked=true;savingFailed=true;warn('另一页面已修改本机存档。请刷新后再继续保存。');return
+        }
+        localStorage.setItem(key,text);baseSnapshot=text;
         saved=true;
       }else if(saved||action==='reset'||action==='save-local'){
-        localStorage.removeItem(key);
+        localStorage.removeItem(key);baseSnapshot=null;
         saved=false;
       }
       savingFailed=false;
@@ -57,10 +64,11 @@ async function start(){
     try{
       const data=localStorage.getItem(key);
       if(data){
-        if(data.length>4000000)throw Error('limit');
+        baseSnapshot=data;
+        if(data.length>4*1024*1024)throw Error('limit');
         write(data);
         saved=!!engine.restore(wall());
-        if(!saved)warn('无法识别本机存档，已用示例数据启动。');
+        if(!saved){storageBlocked=true;warn('无法识别旧存档，已保留原件并暂停写入。')}
       }
     }catch{ /* Storage is optional. */ }
   }
@@ -89,7 +97,9 @@ async function start(){
     engine.clock(wall());
     write(action+'\n'+draft);
     const addr=engine.run(), page=engine.page();
+    vault.before();
     stage.innerHTML=read(addr);
+    vault.paintFiles();
     groups.afterRender(action);
     const holiday=$('.holiday-mini');
     if(holiday)holiday.append($('.holiday').cloneNode());
@@ -145,7 +155,7 @@ async function start(){
     }else deadline=0;
     const log=$('.log');
     if(log) log.scrollTop=scroll!==undefined&&['tick','card','clock','close','mute','peek','send-menu'].includes(action)?scroll:log.scrollHeight;
-    if($('form textarea')) $('form .red').disabled=!$('form textarea').value.trim();
+    if($('form textarea')) $('form .red').disabled=!$('form textarea').value.trim()&&!$('form .media-card');
     if($('.compose-post textarea')) $('[data-act="publish"]').disabled=!$('.compose-post textarea').value.trim();
     if(['cancel-send','call-text'].includes(action)) field()?.focus({preventScroll:true});
     if(action==='search'&&$('.board-search input'))$('.board-search input').focus({preventScroll:true});
@@ -153,7 +163,9 @@ async function start(){
     if(page!==3 || /^(stories|scene-\d+|next-scene|prev-scene|reset)$/.test(action)) window.scrollTo(0,0);
   }
   document.addEventListener('change',e=>{
-    if(e.target.id==='attachment')return attach(e.target.files[0]);
+    if(e.target.id==='attachment'||e.target.matches('.media-pick input')){
+      return vault.attach(e.target.files[0],e.target)
+    }
     if(e.target.id==='feed-sort')return dispatch(e.target.value);
     if(e.target.matches('.directory select')) dispatch(e.target.value);
   });
@@ -163,7 +175,7 @@ async function start(){
     }
     if(e.target.matches('.find-number'))e.target.value=e.target.value.replace(/[^0-9]/g,'');
     if(e.target.matches('.write-area textarea'))$('#characters').textContent=Array.from(e.target.value).length+' / 2000';
-    if(e.target.matches('form textarea')) $('form .red').disabled=!e.target.value.trim();
+    if(e.target.matches('form textarea')) $('form .red').disabled=!e.target.value.trim()&&!$('form .media-card');
     if(e.target.matches('.compose-post textarea')) $('[data-act="publish"]').disabled=!e.target.value.trim();
   });
   // Reorder while pressed. Pointer capture keeps the release tied to the original contact.
@@ -176,17 +188,27 @@ async function start(){
     row.parentElement.classList.add('reordered');
     row.addEventListener('lostpointercapture',()=>row.parentElement?.classList.remove('reordered'),{once:true});
   });
-  document.addEventListener('click',e=>{
+  document.addEventListener('click',async e=>{
     if(e.target.classList.contains('shade-panel'))return dispatch('close');
     const btn=e.target.closest('[data-act]');
     if(!btn) return;
     const action=btn.dataset.act;
+    if(btn.closest('[data-busy]'))return warn('正在处理附件，请稍候。');
+    if(action==='vault')return vault.dashboard();
     if(action==='api')return openAPI();
     if(action==='polish')return polish();
     if(action==='reset') return dialog.showModal();
     if(action==='save-local'&&!saved){
       try{localStorage.setItem(key+'.check','1');localStorage.removeItem(key+'.check')}
       catch{warn('此浏览器没有开放本机存储。本次仍可离线体验。');return}
+    }
+    if(action==='save-local'&&saved&&!window.confirm('关闭后将清除这个浏览器的本机存档和附件库。当前页面可继续使用，刷新后将丢失。请确认已备份需要的原件。'))return;
+    if(action==='save-local'||action==='confirm'){
+      if(storageBlocked||((saved||baseSnapshot)&&localStorage.getItem(key)!==baseSnapshot))return warn('存档有变化，请先刷新。');
+      btn.disabled=true;stage.inert=true;
+      try{await vault.changeSaving(!saved&&action==='save-local',action==='confirm')}
+      catch{warn('无法调整附件存储，原存档未关闭。请检查浏览器空间和权限。');return}
+      finally{btn.disabled=false;stage.inert=false}
     }
     if(action==='confirm'){clearAssistant();dialog.close();return dispatch('reset')}
     if(action==='mention'){
@@ -202,9 +224,9 @@ async function start(){
     dispatch(action);
   });
   $('#cancel').onclick=()=>dialog.close();
-  document.addEventListener('submit',e=>{e.preventDefault();dispatch('send')});
+  document.addEventListener('submit',e=>{e.preventDefault();if(!e.target.dataset.busy)dispatch('send')});
   document.addEventListener('keydown',e=>{
-    if(apiPanel.open||groups.open())return;
+    if(apiPanel.open||groups.open()||vault.open())return;
     if(e.key==='Enter'&&!e.isComposing&&e.target.matches('.board-search input')){e.preventDefault();dispatch('search');return}
     if(e.target.id==='group-limit' && e.key==='Enter'){e.preventDefault(); e.target.blur(); return}
     if(e.key==='Escape'&&!dialog.open&&$('.modal-card')){dispatch('close');return}
@@ -217,10 +239,11 @@ async function start(){
     }
     if(e.target.matches('form textarea')&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){
       e.preventDefault();
-      if(e.target.value.trim()) dispatch('send');
+      if(!e.target.closest('[data-busy]')&&(e.target.value.trim()||$('form .media-card'))) dispatch('send');
     }
   });
   startProduct();
+  try{await vault.setup()}catch{storageBlocked=true;savingFailed=true;warn('未能打开附件库。旧存档未覆盖，请检查存储权限。')}
   dispatch((document.documentElement.hasAttribute('data-product')||location.hash==='#product'||location.pathname.endsWith('/product.html'))?'product':location.hash==='#stories'?'stories':'home');
   groups.onLink();
 }

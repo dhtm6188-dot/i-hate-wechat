@@ -40,6 +40,7 @@ fn main() -> std::io::Result<()> {
     }
     let mut html = fs::read_to_string("ui/index.html")?
         .replace("/*QRLIB*/", &qr)
+        .replace("/*VAULTCSS*/", &fs::read_to_string("ui/vault.css")?)
         .replace("/*JOINCSS*/", &fs::read_to_string("ui/join.css")?)
         .replace("/*CSS*/", &fs::read_to_string("ui/style.css")?)
         .replace("/*SCENES*/", &fs::read_to_string("ui/scenes.css")?)
@@ -48,6 +49,7 @@ fn main() -> std::io::Result<()> {
         .replace("/*SOCIAL*/", &fs::read_to_string("ui/forum.css")?)
         .replace("/*GROUP*/", &fs::read_to_string("ui/group.css")?)
         .replace("/*JS*/", &fs::read_to_string("ui/bridge.js")?)
+        .replace("/*VAULT*/", &fs::read_to_string("ui/vault.js")?)
         .replace("/*JOINGROUP*/", &fs::read_to_string("ui/join.js")?)
         .replace("/*ASSISTANT*/", &fs::read_to_string("ui/assistant.js")?);
     for (tag, file) in [

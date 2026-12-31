@@ -80,6 +80,7 @@ macro_rules! record{
 }
 record!(Room:name,number,face,work,people,started,archived,expires,letter,outbound,invited,draft,messages,pending,muted,peek,unread,quiet_until,notice,acks,ack,call);
 record!(Message:kind,body,at);
+record!(FileRef:name,key);
 record!(Pending:text,due,quiet,scheduled);
 record!(Post:work,author,text,liked,at,photo);
 record!(Identity:name,face,post);
@@ -118,6 +119,15 @@ impl Desk {
         for (id, data) in &self.managed {
             id.put(&mut s);
             data.put(&mut s);
+        }
+        if !self.files.is_empty() {
+            s.push_str("media1:");
+            self.files.len().put(&mut s);
+            for ((room, pos), file) in &self.files {
+                room.put(&mut s);
+                pos.put(&mut s);
+                file.put(&mut s)
+            }
         }
         s
     }
@@ -220,7 +230,29 @@ impl Desk {
                 }
             }
             if !s.is_empty() {
-                return None;
+                s = s.strip_prefix("media1:")?;
+                let count = usize::get(&mut s)?;
+                if count > 100_000 {
+                    return None;
+                }
+                for _ in 0..count {
+                    let i = usize::get(&mut s)?;
+                    let n = usize::get(&mut s)?;
+                    let r = d.rooms.get(i)?;
+                    if n != DRAFT && n >= r.messages.len() {
+                        return None;
+                    }
+                    let f = FileRef::get(&mut s)?;
+                    if !media::valid_name(&f.name)
+                        || media::descriptor(&f.key).is_none()
+                        || d.files.insert((i, n), f).is_some()
+                    {
+                        return None;
+                    }
+                }
+                if !s.is_empty() {
+                    return None;
+                }
             }
         } else {
             // Earlier versions used a fixed three-person group with two sample contacts.

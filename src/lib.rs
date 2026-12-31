@@ -81,6 +81,12 @@ impl Model {
         }
         self.desk.process();
         match cmd {
+            _ if cmd.starts_with("media-open-") && matches!(self.page, Chats | Plaza) => {
+                if let Ok(id) = cmd[11..].parse::<usize>() {
+                    self.desk.open(id);
+                    self.page = Chats;
+                }
+            }
             "storage-demo" if self.page == Me => {
                 self.desk.close();
                 self.open_story("scene-20");

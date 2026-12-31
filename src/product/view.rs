@@ -56,6 +56,20 @@ fn face(r: &Room) -> String {
 fn name(r: &Room) -> String {
     esc(&r.name)
 }
+fn media_card(name: &str, key: &str, remove: &str) -> String {
+    if key.is_empty() {
+        return String::new();
+    }
+    if media::descriptor(key).is_none() {
+        return hint("旧版附件尚未转换，原存档仍保留。");
+    }
+    let remove = if remove.is_empty() {
+        String::new()
+    } else {
+        btn(remove, "移除")
+    };
+    format!("<div class='media-card' data-media='{}' data-file='{}'><div class='media-body'></div><div class='media-actions'><strong>{}</strong>{remove}</div></div>",esc(key),esc(name),esc(name))
+}
 fn scenery() -> String {
     format!(
         "<div class='memory'>{}</div>",
@@ -184,6 +198,8 @@ impl Desk {
                 } else {
                     "等待送出".into()
                 }
+            } else if let Some(f) = self.files.get(&(i, DRAFT)) {
+                format!("<em>草稿</em> {}", esc(&f.name))
             } else if !r.draft.is_empty() {
                 format!("<em>草稿</em> {}", esc(&r.draft))
             } else if r.call == 1 {
@@ -191,9 +207,15 @@ impl Desk {
             } else if silent && !r.peek {
                 "消息免打扰".into()
             } else {
-                r.messages
-                    .last()
-                    .map_or("写第一条留言".into(), |m| esc(&m.body))
+                r.messages.last().map_or("写第一条留言".into(), |m| {
+                    if m.body.is_empty() {
+                        self.files
+                            .get(&(i, r.messages.len() - 1))
+                            .map_or_else(String::new, |f| format!("[附件] {}", esc(&f.name)))
+                    } else {
+                        esc(&m.body)
+                    }
+                })
             };
             let stamp = if r.sealed() || r.invited {
                 "".to_string()
@@ -421,8 +443,11 @@ impl Desk {
         if !r.messages.is_empty() {
             s += "<div class='date-mark'>离线对话</div>"
         }
-        for m in &r.messages {
-            let body = esc(&m.body);
+        for (pos, m) in r.messages.iter().enumerate() {
+            let mut body = esc(&m.body);
+            if let Some(f) = self.files.get(&(i, pos)) {
+                body += &media_card(&f.name, &f.key, "")
+            }
             if m.kind == EVENT {
                 s += &hint(&body);
                 continue;
@@ -478,6 +503,9 @@ impl Desk {
             } else {
                 format!("<span data-until='{}'>等待送出</span>", p.due)
             };
+            if let Some(f) = self.files.get(&(i, DRAFT)) {
+                s += &hint(&format!("附件 · {}", esc(&f.name)))
+            }
             s += &format!(
                 "<div class='holding'><small>{status}</small><p>{}</p><div>{}{}</div></div>",
                 esc(&p.text),
@@ -554,7 +582,14 @@ impl Desk {
         } else {
             "发送"
         };
-        write!(s,"<form>{}<div class='tools'>{mention}<small>{receiver}</small>{}<button class='red' type='submit'>{send}</button></div></form>",entry("写消息",&r.draft,&placeholder,500),tool("send-menu","clock","发送选项")).unwrap();
+        let file = self.files.get(&(i, DRAFT));
+        let attach = if i != CAT && file.is_none() {
+            format!("<label class='media-pick' title='发送附件'>＋<input type='file' aria-label='发送附件' data-room='{i}' accept='image/png,image/jpeg,image/webp,video/mp4,video/webm,video/quicktime,application/pdf,text/plain'></label>")
+        } else {
+            String::new()
+        };
+        let preview = file.map_or(String::new(), |f| media_card(&f.name, &f.key, "detach"));
+        write!(s,"<form data-room='{i}'>{preview}{}<div class='tools'>{attach}{mention}<small>{receiver}</small>{}<button class='red' type='submit'>{send}</button></div></form>",entry("写消息",&r.draft,&placeholder,500),tool("send-menu","clock","发送选项")).unwrap();
         s
     }
     fn settings(&self) -> String {
@@ -574,7 +609,8 @@ impl Desk {
         s += &action("present", "开启演示模式");
         s += &action("help", "完整产品使用指引");
         s += "</div><div class='options'>";
-        s += &action("storage-demo", "存储空间 · 试试模拟清理");
+        s += &action("vault", "存储空间与归档");
+        s += &action("storage-demo", "第 21 幕 · 模拟清理");
         s += &action(
             "save-local",
             if self.save {
@@ -708,7 +744,9 @@ impl Desk {
             Time => {
                 body += &hint("普通消息有五秒撤销时间。预约消息可在送出前取消。");
                 if let Some(i) = self.room {
-                    if self.rooms[i].draft.trim().is_empty() {
+                    if self.rooms[i].draft.trim().is_empty()
+                        && !self.files.contains_key(&(i, DRAFT))
+                    {
                         body += &hint("写好消息后，可以选择预约、立即发送，或回复后静音一小时。")
                     } else {
                         body += &action("urgent", "现在发送 · 五秒内可撤销");

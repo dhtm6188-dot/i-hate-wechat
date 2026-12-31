@@ -56,6 +56,7 @@ with sync_playwright() as pw:
         me = number(p.locator(".account"))
         click("me")
         click("save-local")
+        expect(p.locator('.desk [data-act="save-local"]')).to_contain_text("关闭本机保存")
         click("chat")
         click("groups")
         click("new-group")

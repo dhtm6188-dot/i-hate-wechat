@@ -21,24 +21,7 @@ fn tags(mask: u8) -> String {
     s
 }
 fn attachment(m: &Meta, editing: bool) -> String {
-    if m.data.is_empty() {
-        return String::new();
-    }
-    let img = if m.data.starts_with("data:image/") {
-        format!("<img src='{}' alt='帖子图片' class='square-photo'>", m.data)
-    } else {
-        String::new()
-    };
-    let control = if editing {
-        btn("remove-file", "移除")
-    } else {
-        format!("<a download='{}' href='{}'>下载</a>", esc(&m.file), m.data)
-    };
-    format!(
-        "{img}<div class='file-row'>{}<span>{}</span>{control}</div>",
-        symbol("note"),
-        esc(&m.file)
-    )
+    media_card(&m.file, &m.data, if editing { "remove-file" } else { "" })
 }
 impl Desk {
     fn author_face(&self, id: usize) -> String {
@@ -283,8 +266,8 @@ impl Desk {
                     self.me().post.chars().count()
                 );
                 s += &attachment(m, true);
-                s+=&format!("<div class='post-footer'><label class='attach'>{} 图片或文件<input id='attachment' type='file' accept='image/jpeg,image/png,image/webp,application/pdf,text/plain'></label>{}{}</div>",symbol("link"),btn("discard-post","清空草稿"),red("publish","发布"));
-                s += "<small>可附一份图片、PDF 或 TXT，最大 768 KB。附件只留在本机。</small>";
+                s+=&format!("<div class='post-footer'><label class='attach'>{} 选择附件<input id='attachment' type='file' accept='image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime,application/pdf,text/plain'></label>{}{}</div>",symbol("link"),btn("discard-post","清空草稿"),red("publish","发布"));
+                s += "<small>可附图片、视频、PDF 或 TXT，最大 16 MiB。原件留在本机。</small>";
                 "发布内容"
             }
             Panel::Discuss(i) => {

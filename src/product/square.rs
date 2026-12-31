@@ -39,6 +39,9 @@ impl Meta {
     }
 }
 fn valid_file(data: &str) -> bool {
+    if super::media::descriptor(data).is_some() {
+        return true;
+    }
     if data.is_empty() {
         return true;
     }
@@ -292,25 +295,4 @@ impl Desk {
         }
         true
     }
-}
-#[no_mangle]
-pub extern "C" fn attach_file() -> u32 {
-    VIEW.with(|v| {
-        let mut v = v.borrow_mut();
-        let data = std::mem::take(&mut v.input);
-        let d = &mut v.app.desk;
-        if d.panel != Panel::Compose {
-            return 0;
-        }
-        let Some((file, uri)) = data.split_once('\n') else {
-            return 0;
-        };
-        if file.len() > 400 || !valid_file(uri) {
-            return 0;
-        }
-        let m = &mut d.board.writing[d.work as usize];
-        m.file = file.into();
-        m.data = uri.into();
-        1
-    })
 }

@@ -1,4 +1,5 @@
 //! Optional, single-instance service for shared groups. Local chats never enter this API.
+mod files;
 use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
@@ -65,6 +66,7 @@ fn db(path: &std::path::Path) -> rusqlite::Result<Connection> {
     CREATE INDEX IF NOT EXISTS member_groups ON members(who,code);
     CREATE TABLE IF NOT EXISTS notes(id INTEGER PRIMARY KEY,code TEXT REFERENCES rooms,who TEXT,body TEXT,created INTEGER,nonce TEXT,UNIQUE(code,who,nonce));
     CREATE INDEX IF NOT EXISTS note_page ON notes(code,id);")?;
+    files::schema(&c)?;
     Ok(c)
 }
 fn membership(c: &Connection, n: &str, who: &str) -> Result<Option<i64>> {
@@ -269,8 +271,14 @@ fn operate(c: &Connection, action: &str, who: &str, v: &Value, time: i64) -> Res
     } else if action != "read" {
         return Err(MISSING);
     }
-    let mut stmt=c.prepare("SELECT n.id,m.nickname,n.body,n.created,n.who=? FROM notes n JOIN members m ON n.code=m.code AND n.who=m.who WHERE n.code=? AND n.id>? ORDER BY n.id DESC LIMIT 60").map_err(|_|DB)?;
-    let mut rows=stmt.query_map(params![who,n,cutoff],|r|Ok(json!({"id":r.get::<_,i64>(0)?,"nick":r.get::<_,String>(1)?,"text":r.get::<_,String>(2)?,"created":r.get::<_,i64>(3)?,"mine":r.get::<_,bool>(4)?}))).map_err(|_|DB)?.collect::<rusqlite::Result<Vec<_>>>().map_err(|_|DB)?;
+    let mut stmt=c.prepare("SELECT n.id,m.nickname,n.body,n.created,n.who=?,f.digest,f.name,f.mime,f.bytes FROM notes n JOIN members m ON n.code=m.code AND n.who=m.who LEFT JOIN note_files f ON f.note=n.id WHERE n.code=? AND n.id>? ORDER BY n.id DESC LIMIT 60").map_err(|_|DB)?;
+    let mut rows=stmt.query_map(params![who,n,cutoff],|r|{
+        let mut row=json!({"id":r.get::<_,i64>(0)?,"nick":r.get::<_,String>(1)?,"text":r.get::<_,String>(2)?,"created":r.get::<_,i64>(3)?,"mine":r.get::<_,bool>(4)?});
+        if let Some(id)=r.get::<_,Option<String>>(5)?{
+            row["file"]=json!({"id":id,"name":r.get::<_,String>(6)?,"type":r.get::<_,String>(7)?,"size":r.get::<_,i64>(8)?});
+        }
+        Ok(row)
+    }).map_err(|_|DB)?.collect::<rusqlite::Result<Vec<_>>>().map_err(|_|DB)?;
     rows.reverse();
     Ok(json!({"group":info,"messages":rows}))
 }
@@ -328,12 +336,35 @@ impl Rates {
     }
 }
 struct Site {
+    media_limit: i64,
     origin: String,
     key: String,
     db: Connection,
     rates: Rates,
 }
 impl Site {
+    fn session(&self, r: &Request, t: i64) -> Option<String> {
+        let cname = if self.origin.starts_with("https://") {
+            "__Host-ihw_member"
+        } else {
+            "ihw_member"
+        };
+        let id = header(r, "Cookie")
+            .unwrap_or("")
+            .split(';')
+            .filter_map(|p| p.trim().split_once('='))
+            .find(|(k, _)| *k == cname)
+            .map(|(_, v)| hash(v));
+        id.filter(|id| {
+            self.db
+                .query_row(
+                    "SELECT 1 FROM sessions WHERE who=? AND until>?",
+                    params![id, t],
+                    |_| Ok(()),
+                )
+                .is_ok()
+        })
+    }
     fn api(&mut self, r: &mut Request) -> Result<(Value, Option<String>)> {
         if header(r, "Origin") != Some(self.origin.as_str())
             || header(r, "X-IHW") != Some("1")
@@ -353,21 +384,7 @@ impl Site {
         } else {
             "ihw_member"
         };
-        let id = header(r, "Cookie")
-            .unwrap_or("")
-            .split(';')
-            .filter_map(|p| p.trim().split_once('='))
-            .find(|(k, _)| *k == cname)
-            .map(|(_, v)| hash(v));
-        let session = id.filter(|id| {
-            self.db
-                .query_row(
-                    "SELECT 1 FROM sessions WHERE who=? AND until>?",
-                    params![id, t],
-                    |_| Ok(()),
-                )
-                .is_ok()
-        });
+        let session = self.session(r, t);
         if a == "connect" {
             if session.is_some() {
                 return Ok((json!({"ok":true}), None));
@@ -431,7 +448,13 @@ fn main() -> std::result::Result<(), Box<dyn std::error::Error + Send + Sync>> {
         "<html data-shared data-product",
         1,
     );
+    let media_limit = env::var("IHW_MEDIA_MIB")
+        .unwrap_or_else(|_| "1024".into())
+        .parse::<u32>()? as i64
+        * 1024
+        * 1024;
     let mut site = Site {
+        media_limit,
         db: db(&dir.join("groups.sqlite"))?,
         origin: origin.clone(),
         key: hash(key.trim()),
@@ -442,6 +465,19 @@ fn main() -> std::result::Result<(), Box<dyn std::error::Error + Send + Sync>> {
     for mut r in server.incoming_requests() {
         if *r.method() == Method::Get && matches!(r.url(), "/" | "/product.html" | "/index.html") {
             respond(r, 200, "text/html; charset=utf-8", html.as_bytes(), None);
+            continue;
+        }
+        if *r.method() == Method::Post && matches!(r.url(), "/groups/upload" | "/groups/download") {
+            match site.media(&mut r) {
+                Ok((kind, data)) => respond(r, 200, kind, &data, None),
+                Err((status, msg)) => respond(
+                    r,
+                    status,
+                    "application/json",
+                    json!({"error":msg}).to_string().as_bytes(),
+                    None,
+                ),
+            }
             continue;
         }
         let result = if *r.method() == Method::Post {

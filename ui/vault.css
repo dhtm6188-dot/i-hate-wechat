@@ -1,0 +1,63 @@
+.media-pick,.import-archive{display:inline-flex;position:relative;overflow:hidden;cursor:pointer;align-items:center;justify-content:center}
+.media-pick{width:33px;height:34px;flex:none;font-size:22px;color:#696971}
+.media-pick input,.import-archive input{position:absolute;opacity:0;inset:0;width:100%;cursor:pointer}
+.media-pick:focus-within,.import-archive:focus-within{outline:2px solid var(--red)}
+.media-card{max-width:100%;min-width:0;text-align:left;white-space:normal;border:1px solid #e8e8ef;border-radius:14px;background:#fff;padding:8px;margin:8px 0}
+.media-body video,.media-body img.square-photo{max-height:215px;max-width:100%;border-radius:8px;display:block}
+.media-body{font-size:13px;color:#76767b}
+.media-body .file-play{width:100%;padding:20px 6px;border-radius:10px;background:#f5f6f9;color:#49536b}
+.media-actions,.vault-line,.vault-actions,.usage,.cache-settings{display:flex;align-items:center;gap:10px}
+.media-actions{font-size:13px;padding:4px 2px 0;flex-wrap:wrap}
+.media-actions strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:220px;margin-right:auto;flex:1;min-width:70px}
+.media-actions small{font-size:12px}
+.media-actions button,.media-actions a,.remote-file{font-size:13px;color:#aa2842;text-decoration:none;padding:5px}
+.desk form .media-card{margin:0 0 7px}
+.desk form .media-body img.square-photo{height:55px}
+.desk .tools .media-pick+.plain{padding-inline:1px}
+#vault-panel{width:min(560px,95vw);max-height:92dvh;overflow:auto;padding:24px}
+#vault-panel .heading{margin-bottom:15px}
+#vault-panel h3{font-size:21px}
+#vault-panel h4{margin:22px 0 10px}
+#vault-panel .vault-close{font-size:25px;line-height:1;width:36px;height:36px}
+#vault-panel p,#vault-panel small{font-size:13px;color:#706c76;line-height:1.65;display:block}
+#vault-panel p{margin:11px 0 14px}
+#vault-panel div{text-align:left}
+#vault-panel button:not(.red),.import-archive{padding:10px;background:#f6f6f8;color:var(--ink);font-size:14px;border-radius:10px}
+#vault-panel .vault-close:not(.red){font-size:23px;padding:0}
+#vault-panel .danger:not(.red){background:var(--rose);color:var(--red)}
+.vault-summary{padding:17px 19px;border-radius:16px;background:linear-gradient(105deg,#fff0f2,#faf5f4)}
+.vault-summary>strong{font-size:31px;letter-spacing:-.03em}
+.usage{margin-top:12px;justify-content:space-between;font-size:12px}
+.usage b{font-size:14px;display:block;margin-top:3px;font-variant-numeric:tabular-nums}
+.cache-settings label{flex:1;font-size:13px;min-width:0;color:#54545d}
+.cache-settings select{display:block;width:100%;font-size:15px;border:1px solid #dddde1;background:#fff;border-radius:10px;padding:9px 6px;margin-top:6px}
+.vault-line{padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
+.vault-line>div{flex:1;min-width:0;overflow-wrap:anywhere}
+.vault-line>strong{font-size:13px;white-space:nowrap}
+.vault-actions{flex-wrap:wrap;justify-content:flex-end}
+.vault-actions .red,#vault-panel .red{padding:10px 15px;font-size:14px}
+.clean-choice{display:block;padding:14px 10px;background:var(--gray);border-radius:12px;margin:9px 0;font-size:14px}
+.clean-choice input{accent-color:var(--red)}
+#vault-panel .target{display:flex;justify-content:space-between;width:100%;margin:5px 0}
+.download-zip{display:inline-block;text-decoration:none}
+@media(max-width:540px){
+ #vault-panel{padding:17px 15px}
+ .vault-line{gap:5px}
+ #vault-panel .vault-line small{font-size:11px}
+ .vault-line>strong{font-size:12px}
+ .vault-summary{padding:13px}
+ .usage b{font-size:12px}
+ .vault-actions{gap:7px}
+ .media-actions{gap:5px}
+ .desk .tools .media-pick{width:23px}
+}
+#upload-picked:not(:empty){display:flex;align-items:center;gap:9px;padding:9px;background:var(--gray);border-radius:12px;margin-bottom:7px;font-size:13px}
+#upload-picked span{flex:1;min-width:0;overflow-wrap:anywhere}
+#upload-picked button:last-child{color:var(--red)}
+#join-panel .remote-compose textarea{flex:1;min-width:0}
+.remote-message .remote-file,.remote-open{max-width:85%;padding:12px 16px;background:var(--gray);border-radius:12px;overflow-wrap:anywhere;text-align:left}
+.remote-message.own .remote-file{background:var(--rose)}
+.remote-open video,.remote-open img{display:block;max-height:190px;max-width:100%}
+.remote-open a{color:var(--red);font-size:13px}
+.desk [data-busy] .red{opacity:.45;cursor:wait}
+.desk [data-busy] .media-pick,.desk [data-busy] .attach{color:var(--red)}

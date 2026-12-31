@@ -342,3 +342,42 @@ fn group_created_alone_can_invite_later_until_expiry() {
     assert!(m.desk.rooms[i].archived);
     assert_eq!(m.desk.rooms[i].people, 1);
 }
+
+#[test]
+fn media_reference_follows_scheduling_undo_and_delivery() {
+    let mut m = start();
+    let key = format!("media1:{}:314:image/jpeg", "a".repeat(64));
+    let file = FileRef {
+        name: "照片.jpg".into(),
+        key: key.clone(),
+    };
+    assert!(!m.desk.bind(Chats, "5", file.clone()));
+    assert!(!m.desk.bind(Chats, "3", file.clone()));
+    assert!(m.desk.bind(Chats, "0", file.clone()));
+    let n = m.desk.rooms[0].messages.len();
+    m.apply("schedule", "明天见");
+    assert!(!m.desk.media_inventory(true).contains(&key));
+    assert_eq!(m.desk.files.get(&(0, DRAFT)), Some(&file));
+    m.apply("cancel-send", "");
+    assert_eq!(m.desk.rooms[0].draft, "明天见");
+    m.apply("send", "");
+    m.apply("deliver-now", "");
+    assert_eq!(m.desk.files.get(&(0, n)), Some(&file));
+    assert!(!m.desk.files.contains_key(&(0, DRAFT)));
+    assert!(m.desk.media_inventory(true).contains(&key));
+    m.apply("work", "");
+    assert!(!m.desk.media_inventory(true).contains(&key));
+    m.desk.save = true;
+    let restored = Desk::restore(&m.desk.snapshot(), START).unwrap();
+    assert_eq!(restored.files, m.desk.files);
+}
+
+#[test]
+fn media_descriptors_are_bounded_and_disallow_active_html() {
+    let prefix = format!("media1:{}:", "b".repeat(64));
+    assert!(media::descriptor(&(prefix.clone() + "9:text/html")).is_none());
+    assert!(media::descriptor(&(prefix.clone() + "0:image/png")).is_none());
+    assert!(media::descriptor(&(prefix.clone() + "16777217:video/mp4")).is_none());
+    assert!(media::descriptor(&(prefix + "16777216:video/mp4")).is_some());
+    assert!(!media::valid_name("../notes.txt"));
+}

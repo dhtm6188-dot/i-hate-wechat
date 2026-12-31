@@ -33,7 +33,9 @@ jobs:
           links = re.findall(r'data-act="scene-(\d+)"', page.split('<div class="problem-index">', 1)[1].split('<div class="why-next">', 1)[0])
           assert sorted(map(int, links)) == list(range(21))
           previews = re.findall(r'docs/client/[a-z-]+\.png', readme)
-          assert {"docs/client/desktop.png", "docs/client/square.png", "docs/client/api.png",
+          assert "## 为什么选择 Rust" in readme and "## 存储空间与归档" in readme
+          assert {"docs/client/storage.png", "docs/client/cleanup.png", "docs/client/export.png",
+                  "docs/client/desktop.png", "docs/client/square.png", "docs/client/api.png",
                   "docs/client/assistant-group.png", "docs/client/assistant-draft.png",
                   "docs/client/invite-qr.png", "docs/client/join-preview.png", "docs/client/join-number.png",
                   "docs/client/group-create.png", "docs/client/group-details.png",

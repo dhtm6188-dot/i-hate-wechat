@@ -224,6 +224,29 @@ try:
         assert "入群前的小秘密" not in p.content()
         send(p, "明天几点集合？")
         expect(a.locator("#remote-log")).to_contain_text("明天几点集合？", timeout=6500)
+        downloads = []
+        p.on(
+            "request",
+            lambda req: downloads.append(req.url)
+            if req.url.endswith("/groups/download")
+            else None,
+        )
+        for name in ("海边.mp4", "转发.mp4"):
+            a.set_input_files(
+                "#shared-attachment",
+                {"name": name, "mimeType": "video/mp4", "buffer": b"video fixture"},
+            )
+            g(a, "upload")
+            expect(p.locator("#remote-log")).to_contain_text(name, timeout=6500)
+            if name == "海边.mp4":
+                assert not downloads
+                g(p, "fetch-file")
+                expect(p.locator(".remote-open a")).to_be_visible()
+                assert len(downloads) == 1
+            else:
+                g(p, "fetch-file")
+                expect(p.locator(".remote-open a")).to_have_count(2)
+                assert len(downloads) == 1
         other = new(origin + "/#join=" + code, 320)
         login(other)
         dialog(other, "preview")

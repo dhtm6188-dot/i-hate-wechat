@@ -10,11 +10,13 @@
     const space=()=>engine.identity()?'工作号':'生活号';
     const nickname=()=>read(engine.group_preview(0));
     const nonce=()=>Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');
+    let sharedFiles=new Map(), remoteURLs=[],chosen=null;
     let version=0, stream, frame, poll, info, resume, draft, creation, targetServer=hosted, mode='', qrData='', scope=0;
     const drafts=new Map(),cache=[null,null];
     const live=n=>version===n && box.open && scope===engine.identity();
     function stop(){
       clearTimeout(frame);clearTimeout(poll);
+      remoteURLs.forEach(url=>URL.revokeObjectURL(url));remoteURLs=[];chosen=null;sharedFiles.clear();
       stream?.getTracks().forEach(t=>t.stop());stream=null;
     }
     function paint(name,title,content){
@@ -217,12 +219,56 @@
       };
       if(show)await guarded(load);else await load(version).catch(()=>{});
     }
+    function fileRow(m){
+      if(!m.file)return '<p>'+escape(m.text)+'</p>';
+      sharedFiles.set(m.id,m.file);
+      const label=m.file.type.startsWith('video/')?'加载视频':m.file.type.startsWith('image/')?'查看图片':'下载文件';
+      return '<button class="remote-file" data-group="fetch-file" data-note="'+m.id+'">'+escape(m.file.name)+' · '+vault.bytes(m.file.size)+'<br>'+label+'</button>';
+    }
+    async function binaryRequest(upload,payload,file){
+      const header=new TextEncoder().encode(JSON.stringify({...payload,space:engine.identity()}));
+      const prefix=new DataView(new ArrayBuffer(4));prefix.setUint32(0,header.length);
+      const body=upload?new Blob([prefix,header,file]):header;
+      const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),60000);
+      try{
+        const response=await fetch('/groups/'+(upload?'upload':'download'),{method:'POST',credentials:'same-origin',cache:'no-store',redirect:'error',
+          headers:{'X-IHW':'1','Content-Type':upload?'application/octet-stream':'application/json'},body,signal:ctl.signal});
+        if(!response.ok)throw Error((await response.json().catch(()=>null))?.error||'文件传输失败，请稍后重试。');
+        return upload?response.json():response.blob()
+      }finally{clearTimeout(timer)}
+    }
+    async function fetchFile(btn){
+      const v=version,id=Number(btn.dataset.note),f=sharedFiles.get(id),group=info.number;
+      if(!f||!numberOK(group)||!Object.hasOwn(vault.formats,f.type)||!/^[0-9a-f]{64}$/.test(f.id))return;
+      const k='shared:'+scope+':'+f.id;
+      say('正在打开附件…');
+      let blob=await vault.recall(k);
+      if(!blob){
+        blob=await binaryRequest(false,{number:group,id});
+        if(blob.size!==f.size||await vault.digest(blob)!==f.id)throw Error('文件与原件不一致，未打开。');
+        if(!live(v))return;
+        await vault.remember(k,blob,scope+':'+group)
+      }
+      if(!live(v)||!btn.isConnected)return;
+      const url=URL.createObjectURL(blob.slice(0,blob.size,f.type));remoteURLs.push(url);
+      const div=document.createElement('div');div.className='remote-open';
+      const video=f.type.startsWith('video/');
+      if(video||f.type.startsWith('image/')){
+        const player=document.createElement(video?'video':'img');
+        if(video){player.controls=true;player.playsInline=true}
+        player.src=url;div.append(player)
+      }
+      const link=document.createElement('a');link.textContent='保存 '+f.name;
+      link.href=url;link.download=f.name.replace(/[^a-zA-Z0-9_.一-龥-]/gu,'_');
+      if(!link.download.toLowerCase().endsWith('.'+vault.formats[f.type]))link.download+='.'+vault.formats[f.type];
+      div.append(link);btn.replaceWith(div);say('');div.scrollIntoView({block:'nearest'});
+    }
     function chat(g){
       info=g;
       const key=engine.identity()+':'+g.number;
       paint('room',escape(g.name),'<div class="remote-bar"><small>共享群 · '+g.number+' · <span id="live-count">'+g.members.length+'</span> 人</small>'+button('members','成员')+button('share','群二维码')+'</div>'+
-        '<div id="remote-log" role="log"></div><small>仅显示加入后最近 60 条文字。消息保存在本站。</small>'+
-        '<div class="remote-compose"><textarea id="live-text" maxlength="500" aria-label="共享群消息" placeholder="发给这个共享群…"></textarea>'+button('send','发送','red')+'</div>');
+        '<div id="remote-log" role="log"></div><small>加入后最近 60 条 · 文件点开才下载 · 存于本站</small>'+
+        '<div id="upload-picked"></div><div class="remote-compose"><label class="media-pick">＋<input type="file" id="shared-attachment" aria-label="群聊附件" accept="image/png,image/jpeg,image/webp,video/mp4,video/quicktime,video/webm,text/plain,application/pdf"></label><textarea id="live-text" maxlength="500" aria-label="共享群消息" placeholder="发给这个共享群…"></textarea>'+button('send','发送','red')+'</div>');
       const v=version;
       draft=drafts.get(key)||{text:'',nonce:nonce()};$('#live-text').value=draft.text;
       $('#live-text').oninput=e=>{draft={text:e.target.value,nonce:nonce()};drafts.set(key,draft)};
@@ -248,7 +294,18 @@
       const last=data.messages.at(-1)?.id||0;
       if(String(last)===log.dataset.last)return;
       log.dataset.last=last;
-      log.innerHTML=data.messages.map(m=>'<div class="remote-message '+(m.mine?'own':'')+'"><small>'+escape(m.nick)+'</small><p>'+escape(m.text)+'</p></div>').join('')||'<p>从你加入这一刻开始聊吧。</p>';
+      // A poll must not interrupt a video or download that was explicitly opened.
+      const visible=new Set(data.messages.map(m=>String(m.id)));
+      for(const row of log.querySelectorAll('[data-mid]'))if(!visible.has(row.dataset.mid)){
+        for(const link of row.querySelectorAll('a[download]'))URL.revokeObjectURL(link.href);
+        row.remove();sharedFiles.delete(Number(row.dataset.mid));
+      }
+      if(!data.messages.length)log.innerHTML='<p>从你加入这一刻开始聊吧。</p>';
+      else log.querySelector(':scope > p')?.remove();
+      for(const m of data.messages){
+        if(log.querySelector('[data-mid="'+m.id+'"]'))continue;
+        log.insertAdjacentHTML('beforeend','<div data-mid="'+m.id+'" class="remote-message '+(m.mine?'own':'')+'"><small>'+escape(m.nick)+'</small>'+fileRow(m)+'</div>')
+      }
       if(end)log.scrollTop=log.scrollHeight;
     }
     async function accept(){
@@ -312,6 +369,17 @@
           const v=version;const g=await request('gate',{number:info.number,closed:!info.closed});
           if(live(v))card(g);return
         }
+        case 'fetch-file':return fetchFile(btn);
+        case 'remove-upload':chosen=null;$('#upload-picked').replaceChildren();$('#shared-attachment').value='';return;
+        case 'upload':{
+          if(!chosen)return;
+          const v=version,upload=chosen;
+          say('正在上传到当前群…');
+          const data=await binaryRequest(true,{number:info.number,name:upload.file.name,type:upload.file.type,nonce:upload.nonce},upload.file);
+          if(!live(v))return;
+          if(upload===chosen){chosen=null;$('#upload-picked').replaceChildren();$('#shared-attachment').value=''}
+          showMessages(data);say('');return
+        }
         case 'send':{
           const v=version,sent=draft;
           if(!sent.text.trim())return;
@@ -335,7 +403,17 @@
       const action={lookup:'preview',login:'connect',create:'publish',room:'send'}[mode];
       if(action){e.preventDefault();box.querySelector('[data-group="'+action+'"]').click()}
     });
-    box.addEventListener('change',e=>{if(e.target.id==='join-file'){scanFile(e.target.files[0]);e.target.value=''}});
+    box.addEventListener('change',e=>{
+      if(e.target.id==='shared-attachment'){
+        const file=e.target.files[0];if(!file)return;
+        if(!file.size||file.size>vault.maxFile||!Object.hasOwn(vault.formats,file.type)||Array.from(file.name).length>100){
+          say('请选择文件名不超过 100 字的图片、视频、PDF 或 TXT，最大 16 MiB。');e.target.value='';return
+        }
+        chosen={file,nonce:nonce()};say('');
+        $('#upload-picked').innerHTML='<span>'+escape(file.name)+' · '+vault.bytes(file.size)+'</span>'+button('remove-upload','取消')+button('upload','发送附件');
+        return;
+      }
+      if(e.target.id==='join-file'){scanFile(e.target.files[0]);e.target.value=''}});
     box.addEventListener('input',e=>{if(e.target.id==='join-number')e.target.value=e.target.value.replace(/\D/g,'')});
     function onLink(){
       if(!hosted)return;

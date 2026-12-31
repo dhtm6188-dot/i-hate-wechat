@@ -3,7 +3,9 @@ use super::*;
 mod assistant;
 mod groups;
 mod join;
+mod media;
 mod numbers;
+use media::{FileRef, DRAFT};
 mod square;
 mod store;
 use assistant::*;
@@ -162,6 +164,7 @@ pub(super) struct Desk {
     pub(super) rooms: Vec<Room>,
     profiles: [Identity; 2],
     posts: Vec<Post>,
+    files: BTreeMap<(usize, usize), FileRef>,
     board: Board,
     ai: Assistant,
     work: bool,
@@ -300,6 +303,7 @@ impl Default for Desk {
                     post: String::new(),
                 },
             ],
+            files: Default::default(),
             board: Board::seed(&posts),
             ai: Default::default(),
             posts,
@@ -404,7 +408,7 @@ impl Desk {
         self.room = self.list().first().copied();
         self.detail = false;
     }
-    fn open(&mut self, id: usize) {
+    pub(super) fn open(&mut self, id: usize) {
         if id >= self.rooms.len() || !self.rooms[id].started || self.rooms[id].work != self.work {
             return;
         }
@@ -439,6 +443,9 @@ impl Desk {
         let room = &mut self.rooms[id];
         let t = p.due;
         let prompt = assistant::question(id, room, &p.text);
+        if let Some(file) = self.files.remove(&(id, DRAFT)) {
+            self.files.insert((id, room.messages.len()), file);
+        }
         room.push(MINE, &p.text, t);
         if room.letter == Some(Accepted) {
             room.letter = Some(Replied)
@@ -516,7 +523,9 @@ impl Desk {
             self.now + 5
         };
         let r = &mut self.rooms[id];
-        if !r.writable(self.now) || r.draft.trim().is_empty() {
+        if !r.writable(self.now)
+            || (r.draft.trim().is_empty() && !self.files.contains_key(&(id, DRAFT)))
+        {
             return;
         }
         if r.expired(due) {
@@ -816,6 +825,9 @@ impl Desk {
             return;
         }
         match cmd {
+            "detach" if r.writable(self.now) => {
+                self.files.remove(&(id, DRAFT));
+            }
             "hide" if !r.request() && r.pending.is_none() => {
                 r.archived = true;
                 self.switch(self.tab)

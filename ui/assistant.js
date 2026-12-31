@@ -150,14 +150,3 @@
       }
     }
   });
-  function attach(file){
-    const area=$('.write-area textarea');if(!file||!area)return;
-    if(file.size>768*1024||file.size===0||!['image/png','image/jpeg','image/webp','text/plain','application/pdf'].includes(file.type))return warn('请选一份不超过 768 KB 的 PNG、JPG、WebP、TXT 或 PDF。');
-    const reader=new FileReader();
-    reader.onload=()=>{
-      if(!area.isConnected)return warn('页面已切换，请重新选择附件。');
-      write(file.name.replace(/[\r\n]/g,' ')+'\n'+reader.result);
-      if(engine.attach_file())dispatch('attached');else warn('无法添加该附件。')
-    };
-    reader.onerror=()=>warn('读取附件失败。');reader.readAsDataURL(file);
-  }
