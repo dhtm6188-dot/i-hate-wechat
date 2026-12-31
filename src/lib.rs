@@ -1,4 +1,5 @@
 //! Offline concept. All state belongs to one temporary page, including drafts.
+mod stories;
 use std::cell::RefCell;
 use std::fmt::Write;
 
@@ -15,6 +16,7 @@ enum Page {
     Home,
     Chats,
     Plaza,
+    Stories,
 }
 #[derive(Clone, Copy, PartialEq)]
 enum Tab {
@@ -49,6 +51,7 @@ const REPLIES: [&str; 3] = [
 ];
 struct Model {
     page: Page,
+    story: stories::Show,
     work: bool,
     tab: Tab,
     room: Option<usize>,
@@ -63,7 +66,8 @@ struct Model {
 impl Default for Model {
     fn default() -> Self {
         let mut m = Self {
-            page: Home,
+            page: Stories,
+            story: Default::default(),
             work: false,
             tab: Direct,
             room: Some(0),
@@ -141,7 +145,11 @@ impl Model {
                 self.drafts[id] = draft.chars().take(500).collect()
             }
         }
+        if self.page == Stories {
+            self.scene_action(cmd, draft);
+        }
         match cmd {
+            "stories" => self.page = Stories,
             "reset" => *self = Self::default(),
             "home" => self.page = Home,
             "plaza" => self.page = Plaza,
@@ -260,6 +268,7 @@ impl Model {
     }
     fn render(&self) -> String {
         match self.page {
+            Stories => self.scenes(),
             Home => String::new(),
             Plaza if self.work => include_str!("../ui/work.html").to_owned(),
             Plaza => include_str!("../ui/plaza.html").replace(

@@ -15,15 +15,20 @@ async function start(){
     $('#home').hidden=page!==0;
     stage.hidden=page===0;
     document.body.classList.toggle('chat',page===1);
-    document.querySelectorAll('nav button').forEach((b,i)=>b.setAttribute('aria-current',page===i?'page':'false'));
+    document.body.classList.toggle('stories',page===3);
+    const menu=['home','chat','plaza','stories'][page];
+    document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',menu===b.dataset.act?'page':'false'));
+    const tab=$('.scene-tabs [aria-pressed=true]');
+    if(tab) tab.parentElement.scrollLeft=tab.offsetLeft-(tab.parentElement.clientWidth-tab.offsetWidth)/2;
+    if(action==='edit-draft') $('.phone textarea')?.focus({preventScroll:true});
     const log=$('.log');
     if(log) log.scrollTop=log.scrollHeight;
-    if($('textarea')) $('form .red').disabled=!$('textarea').value.trim();
+    if($('form textarea')) $('form .red').disabled=!$('form textarea').value.trim();
     if(action==='send') $('textarea')?.focus({preventScroll:true});
-    window.scrollTo(0,0);
+    if(page!==3 || /^(stories|scene-\d|next-scene|prev-scene|reset)$/.test(action)) window.scrollTo(0,0);
   }
   document.addEventListener('input',e=>{
-    if(e.target.matches('textarea')) $('form .red').disabled=!e.target.value.trim();
+    if(e.target.matches('form textarea')) $('form .red').disabled=!e.target.value.trim();
   });
   document.addEventListener('click',e=>{
     const btn=e.target.closest('[data-act]');
@@ -43,11 +48,15 @@ async function start(){
   $('#cancel').onclick=()=>dialog.close();
   document.addEventListener('submit',e=>{e.preventDefault();dispatch('send')});
   document.addEventListener('keydown',e=>{
-    if(e.target.matches('textarea')&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){
+    if(document.body.classList.contains('stories')&&!dialog.open&&!e.target.matches('textarea')&&!e.metaKey&&!e.altKey&&!e.ctrlKey){
+      if(e.key==='ArrowRight') dispatch('next-scene');
+      if(e.key==='ArrowLeft') dispatch('prev-scene');
+    }
+    if(e.target.matches('form textarea')&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){
       e.preventDefault();
       if(e.target.value.trim()) dispatch('send');
     }
   });
-  dispatch('home');
+  dispatch('stories');
 }
 start().catch(showError);
