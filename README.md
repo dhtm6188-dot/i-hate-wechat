@@ -1,110 +1,92 @@
-![I Hate WeChat，左边的气泡在坏笑，右边的气泡正在躺椅上晒太阳](brand/preview.png)
-
 # I Hate WeChat
 
-**I hate WeChat. I love chatting.**
+**我讨厌微信。我喜欢聊天。**
 
-我讨厌微信。我喜欢聊天。
+看到朋友圈只剩一条横线，我想了半天，也没敢问她。后来我想，如果聊天名片上从来就没有朋友圈入口呢？
 
-所以，我决定自己写一个聊天软件。
+我们把五个让人犯难的瞬间做成了一个 **Rust + WebAssembly 离线原型**。同一个人，同一件事，换一条产品规则，看看心里的负担会不会少一点。
 
-这是一个可以自己部署的开源聊天软件。知道聊天号就能给人留句话，不用互加好友。对方想回的时候再回。
+**[下载离线原型](https://github.com/dhtm6188-dot/i-hate-wechat/archive/refs/heads/main.zip) · [贡献第六个瞬间](https://github.com/dhtm6188-dot/i-hate-wechat/issues/new?template=sixth-moment.yml) · [看看其他人的提案](https://github.com/dhtm6188-dot/i-hate-wechat/issues)**
 
-[五分钟试聊](#五分钟试聊) · [两台 iPhone 怎么用](docs/MOBILE.md) · [说说你遇到的尴尬](https://github.com/dhtm6188-dot/i-hate-wechat/issues/new) · [English](#english)
+解压后双击根目录的 `index.html`。电脑上按左右方向键切换场景，手机上点「熟悉的场景」和「我们的改法」对照看。熟悉的场景是静态演绎，改过的界面可以动手试。无需注册，不用启动服务器。
 
-## 为什么叫这个名字？
+## 01　就一条横线，我想了半天。
 
-用微信的时候，最让我难受的有三件事。
+她把我屏蔽了？我们什么时候疏远的？也许她只是清空了朋友圈。一条横线说明不了什么，我却已经把上次聊天翻了一遍。
 
-### 01　加个人要讲人情，删个人像要绝交
+![小满的动态页只剩一条横线。改过的聊天名片保留聊天号和发消息入口。](docs/scenes/0.png)
 
-领导说「加个微信吧」，不加好像不给面子。加完第一件事，是想想以前发过的朋友圈。
+**试试看**　点小满名片上的「发消息」。想联系她就说句话，想看近况再去广场。每个人的聊天名片都一样，不暗示谁能看什么。
 
-有些人只见过一次，事情办完就再也没说过话。过了几年，整理通讯录时，我还得想一下，万一哪天他给我发消息，发现我把他删了，会不会很尴尬？
+## 02　打了又删，也算开口吗？
 
-反过来，看到别人朋友圈里那条横线，我有时也会猜，是不是我哪里得罪他了。
+看着「对方正在输入…」等了半天，最后什么都没等到。换成我，也常常写了一大段，又决定明天再说。
 
-**我很怀念以前交换电话号码的日子。** 你给我号码，我可以记下来。哪天我把它从通讯录里删了，我们俩也没必要为这件事谈一次。
+![左边的聊天标题显示对方正在输入，右边保留小满的名字，可以单独保存自己的草稿。](docs/scenes/1.png)
 
-所以这里用聊天号说话。第一条留言安静地放在「初次来信」里。点进去只看到谁留了言。你可以直接忽略或阻止，也可以点[「同意接收」](docs/consent-mobile.png)再看内容。
+**试试看**　写半句「其实我那天……」，点「存好，晚点再说」。回到小满的会话，字还在输入框里。发送之前，双方都看不到彼此的输入状态。
 
-**看完可以不回。** 对方不会收到接收或已读提示。等你回复了，对方才能发第二条。聊完了，收起会话就好，对方不会收到通知。
+## 03　「我是周经理，通过一下。」
 
-### 02　我有空发朋友圈，就必须有空回复你的消息吗？
+我只需要和他确认明天的会场。可他就站在旁边，我怎么当面点拒绝？
 
-有时候，我有精力在群里回个表情包，却没精力接一通电话，或者认真回复一段很长的消息。
+![左边是周经理的好友验证。右边是发给工作号的初次来信，可以同意接收、忽略或阻止。](docs/scenes/2.png)
 
-更烦的是，发完表情包我还会想，那条没回的私信怎么办？对方会不会看到我在群里说话，觉得我故意不理他？
+**试试看**　先忽略来信，再把它移回来。正文依然封着。点「同意接收」才能看，看完可以不回。只有你回复，对方才能接着发。
 
-**消息可以马上到，人可以晚点回。**
+## 04　只是疏远了，怎么像绝交？
 
-这里不公开在线时间、已读名单和「正在输入」。想不想收到手机提醒，由收消息的人决定。
+和陈一一起做过项目，后来各忙各的。手指停在「删除」上，又想起他当年帮过我的忙。
 
-### 03　我只想回个消息，怎么又开始焦虑了？
+![左边弹出删除联系人确认框，右边可以收起会话，保留聊天记录。](docs/scenes/3.png)
 
-我关注的一些公众号，几乎每天都在提醒我，有人靠 AI 换了工作，有人下班后又学会了一门新技能。
+**试试看**　收起这段会话，去「聊天 → 生活 → 已收起」找陈一。以前的话还在，想聊的时候随时放回来。整理自己的列表，不用让另一个人知道。
 
-看了几篇，我开始觉得自己又落后了，连今晚想早点睡都觉得有点心虚。
+## 05　只想约个饭，怎么又落后了？
 
-可我打开微信，明明只是想问朋友一句。
+点开手机打算问一句「晚上吃什么」，先看到一篇讲 AI 有多可怕的推文。饭还没约上，已经开始担心自己明年会不会失业。
 
-**晚上吃什么？**
+![左边的虚构焦虑标题挤在订阅消息里，右边把朋友的晚饭邀约放在第一位。](docs/scenes/4.png)
 
-**所以这里没有公众号推送，也没有推荐流。** 想看看大家在聊什么，可以自己点开「广场」。同一服务器上的登录用户都能看到动态和公开回复。想单独聊，点作者旁边的「留言」。广场动态和回复都不会给手机发通知。
+**试试看**　只有对话留在聊天列表。主动点开广场，按时间读完两条近况，就真的到底了。
 
-## 在这里怎么聊
+## 06　这个瞬间，留给你。
 
-![两位朋友在群里喊橘猫同学一起玩](docs/group.png)
+**上一次，你明明只想说句话，却在屏幕前犹豫了多久？**
 
-- **找个人。** 点右上角昵称复制聊天号。对方点「＋」给你留言。私聊和群聊分开，群聊最多 12 人。
-- **想聊，没想好开场白。** 抽一张[话题纸条](docs/topics.png)，换一张、改一改，或者不发。
-- **想叫橘猫一起玩。** 在聊天里输入「@橘猫同学 来个两分钟能玩完的小游戏」。没有配置 AI 时，橘猫会抽一张预写的本地灵感卡。
+也许你刚在群里笑了一声，就收到一条私信，「你不是在看手机吗？」也许你在深夜写完一条工作消息，怕现在发打扰别人，怕明早发自己忘了。
 
-<details>
-<summary>给橘猫同学接入自己的 AI</summary>
+[**写下你的第六个瞬间 →**](https://github.com/dhtm6188-dot/i-hate-wechat/issues/new?template=sixth-moment.yml)
 
-在「我的 AI」里选活泼、严谨、温柔或简洁，填写兼容 Chat Completions 的接口地址、模型 ID 和密钥。测试连接与正式提问都可能产生费用。
+只讲当时发生了什么、你为什么为难，就很有价值。不用会 Rust，也不用提前想好解决方案。Issue 是公开的，请用化名和改写过的对话，不要贴真实聊天截图、号码、单位或密钥。
 
-谁提问就使用谁的配置。聊天时，发给模型的用户内容只有提及标记后的本次问题，不自动附上历史。群里提问，回答也会发到群里。私事请在橘猫同学的个人会话里问。
+想找灵感可以翻翻[另外 15 个日常困境](docs/next-moments.md)。这些是讨论题，第六幕还没有定。想动手改界面，欢迎带上前后对比和可复现的体验步骤，提交 Pull Request。
 
-[查看设置界面](docs/settings.png)
+## 还能试什么？
 
-</details>
+- 在「聊天」里给小满写半句草稿，再切到工作号。私聊、群聊、广场和草稿都按场景分开。
+- 在生活号的广场找到阿南，给他留一句话。发完第一条，输入框就收起来了。
+- 找「橘猫同学」换一种语气，在群里输入「@橘猫同学」。回答来自本地预写示例。
 
-## 五分钟试聊
+## 原型边界
 
-这是小范围试用的文字聊天版本。**尚未实现端到端加密，服务器管理者可以读取消息。** 请用独立测试密码和非敏感内容。[安全说明](SECURITY.md)
+人物、对话和新闻标题均为虚构。横线那一幕写的是看到空白时的猜测，不能据此判断他人的隐私设置。所有示例都打包在本地文件里，包括未展开的留言。请勿输入敏感信息。
 
-安装 Python 3.10 或以上版本，在 macOS 或 Linux 上运行以下命令。
+当前版本没有真实账户、跨设备通信、消息投递、远程存储或 AI 调用。刷新或重置会清空本页体验。[旧版 Python 联网实验](https://github.com/dhtm6188-dot/i-hate-wechat/tree/legacy/python-chat)保留在独立分支，和这个离线原型分开。
+
+## 本地开发
+
+只体验原型可以直接打开根目录的 [index.html](index.html)。修改代码需要 Rust 工具链和 WebAssembly 标准库。没有第三方 Rust 依赖，也不需要 npm。
 
 ```sh
-git clone https://github.com/dhtm6188-dot/i-hate-wechat.git
-cd i-hate-wechat
-python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
-.venv/bin/python app.py
+rustup target add wasm32-unknown-unknown
+cargo test --locked --offline
+cargo run --locked --offline --bin package
 ```
 
-打开 [本机聊天页](http://127.0.0.1:8791/)，用一个普通窗口和一个无痕窗口分别注册两个账号，试着互发消息。Mac 用户也可以双击「启动聊天.command」。
+- [src/stories.rs](src/stories.rs) 定义五幕场景、文案和对照操作。
+- [src/lib.rs](src/lib.rs) 管理身份、会话、留言、草稿与示例回复。
+- [ui](ui) 提供界面、样式和连接浏览器与 WebAssembly 的 JavaScript。
+- [package.rs](package.rs) 编译 Rust，把界面、图片和 WebAssembly 打包进单个 HTML 文件。修改后请重新生成根目录的 `index.html`，并按[离线验收清单](docs/check.md)检查。
 
-要和朋友在不同网络上聊天，请先部署同一个 HTTPS 服务。iPhone 用户可添加至主屏幕并主动开启通知。[安装、补收与自托管指南](docs/MOBILE.md)
-
-## 你为什么讨厌微信？
-
-[开一个 Issue](https://github.com/dhtm6188-dot/i-hate-wechat/issues/new)，讲讲你上一次打开聊天软件，明明只想说句话，最后却不得不考虑人情和分寸的经历。
-
-不用先想解决方案。请把人名、单位和聊天细节换掉，不要上传私人聊天截图、真实号码、口令或 API 密钥。
-
-> 技术应该让沟通更容易，让做人不那么难。
-
-## English
-
-I miss the days when deleting a number from my phone didn't feel like ending a friendship. I want to share a photo without having to explain why I haven't replied to every message. And when I open a chat to make dinner plans, I'd like to leave with dinner plans.
-
-This is a self-hosted text chat app with separate private and group conversations. Send a first message without a friend request. The recipient chooses whether to reveal it. The sender gets no read receipt and can only send more after a reply. Notifications are optional. There are no recommended feeds. Run `app.py` with Python 3.10+ for local testing. See the [mobile guide](docs/MOBILE.md) for HTTPS deployment. Messages are not end-to-end encrypted.
-
-## 许可与项目资料
-
-源代码采用 [MIT 许可](LICENSE)。本项目独立开发，与微信及腾讯无隶属关系。上面是我个人的使用感受，项目名表达的是这段经历。许可不授予第三方商标权。
-
-[开发与测试](docs/DEVELOPMENT.md) · [品牌标志](web/logo.svg) · [开屏图](web/sunrise.png) · [休假插画](web/holiday.png)
+代码使用 [MIT 许可](LICENSE)。这是独立的产品设计实验，与微信及腾讯没有隶属关系。项目名表达个人使用感受。

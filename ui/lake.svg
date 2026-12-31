@@ -1,0 +1,24 @@
+<svg class="lake" viewBox="0 0 320 236" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <defs>
+    <linearGradient id="dawn" x2="0" y2="1">
+      <stop stop-color="#25395b"/><stop offset=".32" stop-color="#859abb"/><stop offset=".62" stop-color="#ffbba0"/><stop offset=".85" stop-color="#ffc27e"/><stop offset="1" stop-color="#fc8570"/>
+    </linearGradient>
+    <linearGradient id="bay" x2=".06" y2="1">
+      <stop stop-color="#f6b29e"/><stop offset=".35" stop-color="#888ab4"/><stop offset="1" stop-color="#28456c"/>
+    </linearGradient>
+    <radialGradient id="glow"><stop stop-color="#ffe9a7"/><stop offset="1" stop-color="#ff935b" stop-opacity="0"/></radialGradient>
+  </defs>
+  <path fill="url(#dawn)" d="M0 0h320v200H0z"/>
+  <circle fill="url(#glow)" cx="122" cy="135" r="107"/>
+  <path fill="#ffd3bc" d="M0 101q34-7 49-2l18 3 31 2-98-1zM190 92l18-3 19-2 14-6 13 1 22-4 19-1 25-6v8zM63 65l48 2-21 1zM114 72l24 2-12 1zM251 108l69-6v3z" opacity=".58"/>
+  <circle fill="#fff9dd" cx="122" cy="128" r="15"/>
+  <path fill="#b17d87" d="M0 122l53 21 29-6 32 6 34-13 23 2 22-11 12 2 28-14 33 19 54-13v51H0z"/>
+  <path fill="#635f81" d="M0 102l18 4 23 13 20 5 35 22 25 6 40-8 16-6 15-2 46-18 16-2 29-15 37-10v76H0z"/>
+  <path fill="#37466b" d="M0 115l30 9 13 9 28 13 28 9 49 2 43-5 37-6 24-14 30-7 38-21v62H0z"/>
+  <path fill="url(#bay)" d="M0 158h320v78H0z"/>
+  <path fill="#ffd3a8" d="M94 160h56l-26 3 15 2-43 2 36 2-5 2-9 2 5 1-21 1 13 1 2 2-14 1 28 1-31 3 9 2-2 2 12 2 4-3 17-2-16-3 9-4-9-4 17-3-8-3 21-6z" opacity=".72"/>
+  <path stroke="#ffe6c8" opacity=".42" d="M37 164h32m-4 6h23m69-3h38m-55 9h22m-99 6h20m33 10h68m-99 5h48m51-14h37"/>
+  <path d="M0 155l38 4 20 7-58 2zM320 137l-48 6-22 11-39 6-9 4 118 3zM0 187l42 5 34 16 51 3 20 13 26 12H0zM320 159l-36 13-25 11-17 3-25 15-35 6-45 29h183z" fill="#1d324e"/>
+  <path fill="#101e35" d="M320 183l-46 8-28 14-30 2-25 13-40 10-36 6h205zM0 201l29 10 30 2 21 10 77 13H0z"/>
+  <path d="M78 106q4-3 8 0 4-5 9-4m-34-8q4-2 7 1 2-4 6-4m100 11q4-3 8 0 2-3 5-3" fill="none" stroke="#555066" stroke-width="1.15" stroke-linecap="round"/>
+</svg>
