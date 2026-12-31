@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="I Hate WeChat">
+  <defs>
+    <linearGradient id="vermilion" x1=".28" y1="0" x2=".57" y2="1">
+      <stop stop-color="#ff4148"/>
+      <stop offset=".65" stop-color="#ec0b31"/>
+      <stop offset="1" stop-color="#d5062a"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#vermilion)" d="M256 457C122 457 17 377 17 272C17 167 118 87 256 87C284 87 316 92 340 99L445 52Q461 45 456 63L430 147C470 177 495 222 495 272C495 377 390 457 256 457Z"/>
+  <g transform="translate(0 32)">
+  <g fill="white">
+    <path d="M128 198L232 236C218 289 123 286 128 198Z"/>
+    <path d="M384 198L280 236C294 289 389 286 384 198Z"/>
+  </g>
+  <path d="M210 315C232 341 280 341 302 315" stroke="white" stroke-width="18" fill="none" stroke-linecap="round"/>
+  </g>
+</svg>
