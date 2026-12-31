@@ -5,7 +5,9 @@ body:
   - type: markdown
     attributes:
       value: |
-        谢谢你愿意讲这个故事。这里是公开讨论区，请使用化名、改写对话，省略真实单位和联系方式。不要上传聊天截图、个人资料、口令或密钥。
+        可以从[候选瞬间](https://github.com/dhtm6188-dot/i-hate-wechat/blob/main/docs/next-moments.md)里选一个，在标题里写上编号，也可以讲一个全新的故事。
+
+        这里是公开讨论区，请使用化名、改写对话，省略真实单位和联系方式。不要上传聊天截图、个人资料、口令或密钥。
   - type: textarea
     id: moment
     attributes:
