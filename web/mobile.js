@@ -35,7 +35,7 @@ function mergeRows(first, second) {
   return Array.from(messages.values()).sort((a, b) => a.id - b.id)
 }
 async function bridge(snapshot, r) {
-  if (!r) return
+  if (!r || snapshot.rooms.some(item => item.id === r && item.needs_consent)) return
   const previous = info?.active === r ? info.messages : []
   const last = previous.at(-1)?.id || Number(localStorage.getItem(seenKey({
     id: r
@@ -59,12 +59,12 @@ async function bridge(snapshot, r) {
 async function loadEarlier() {
   const r = room
   const before = info.messages[0]?.id
-  if (!before) return
+  if (!before || current()?.needs_consent) return
   const page = await api('history', {
     room: r,
     before
   })
-  if (r !== room || info.active !== r) return
+  if (r !== room || info.active !== r || current()?.needs_consent) return
   const log = $('messages'),
     offset = log.scrollHeight - log.scrollTop
   info.messages = mergeRows(page.messages, info.messages)

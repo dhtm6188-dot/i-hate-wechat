@@ -181,6 +181,50 @@ class ForumTest(unittest.TestCase):
         self.assertFalse(self.state(self.c, r)["messages"])
         self.assertFalse(self.state(self.b, r)["messages"][0]["error"])
 
+    def test_first_note_requires_private_recipient_consent(self):
+        number = self.state(self.b)["me"]["number"]
+        note = "gift-" + secrets.token_hex(12)
+        r = self.call(self.a, "send", number=number, body=note, key=secrets.token_hex(16))["room"]
+        original = self.state(self.a, r)
+        self.assertEqual(original["messages"][0]["body"], note)
+        sender = self.site.auth(self.a)
+        version = self.site.versions[sender]
+
+        def sealed():
+            self.assertNotIn(note, json.dumps(self.state(self.b)))
+            page = self.state(self.b, r)
+            thread = next(x for x in page["rooms"] if x["id"] == r)
+            self.assertTrue(thread["needs_consent"])
+            self.assertEqual(thread["preview"], "")
+            self.assertEqual(page["messages"], [])
+            self.assertEqual(self.call(self.b, "history", room=r, before=2**62),
+                             {"messages": [], "older": False})
+
+        sealed()
+        self.call(self.a, "organize", action="receive", room=r, expected=403)
+        self.call(self.c, "organize", action="receive", room=r, expected=404)
+        self.send(self.b, r, "@助手 hi", expected=403)
+        self.call(self.b, "send", number=original["me"]["number"], body="hi",
+                  key=secrets.token_hex(16), expected=403)
+        for op, undo in [("ignore", "recover"), ("block", "unblock")]:
+            self.call(self.b, "organize", action=op, room=r)
+            self.call(self.b, "organize", action="receive", room=r, expected=403)
+            sealed()
+            self.call(self.b, "organize", action=undo, room=r)
+            sealed()
+
+        for _ in range(2):
+            self.call(self.b, "organize", action="receive", room=r)
+        self.assertEqual(self.site.versions[sender], version)
+        self.assertEqual(self.state(self.a, r), original)
+        self.send(self.a, r, "second", expected=400)
+        self.assertEqual(self.state(self.b, r)["messages"][0]["body"], note)
+        self.assertEqual(self.call(self.b, "history", room=r, before=2**62)["messages"][0]["body"], note)
+        self.send(self.b, r, "okay")
+        self.send(self.a, r, "thanks")
+        self.assertEqual(len(self.state(self.b, r)["messages"]), 3)
+        self.call(self.b, "organize", action="receive", room=r, expected=403)
+
     def test_private_notes_and_blocking(self):
         number = self.state(self.b)["me"]["number"]
         r = self.call(self.a, "send", number=number, body="hi", key=secrets.token_hex(18))["room"]
@@ -188,6 +232,7 @@ class ForumTest(unittest.TestCase):
         self.call(self.b, "organize", action="ignore", room=r)
         self.assertNotIn("ignored", str(self.state(self.a, r)))
         self.call(self.b, "organize", action="recover", room=r)
+        self.call(self.b, "organize", action="receive", room=r)
         self.send(self.b, r, "hello")
         self.call(self.b, "organize", action="rename", room=r, note="新认识的朋友")
         self.call(self.b, "organize", action="hide", room=r)

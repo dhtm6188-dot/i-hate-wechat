@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS credentials(owner TEXT PRIMARY KEY, secret TEXT NOT N
 CREATE TABLE IF NOT EXISTS connections(owner TEXT PRIMARY KEY, sealed TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS groups_private(room INTEGER PRIMARY KEY,join_hash TEXT UNIQUE NOT NULL,code TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS first_notes(room INTEGER PRIMARY KEY,sender TEXT NOT NULL,ignored INTEGER DEFAULT 0);
+CREATE TABLE IF NOT EXISTS note_consents(room INTEGER PRIMARY KEY,recipient TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS blocks(owner TEXT,peer TEXT,PRIMARY KEY(owner,peer));
 CREATE TABLE IF NOT EXISTS assistant_jobs(trigger_id INTEGER PRIMARY KEY,room INTEGER,owner TEXT,mode TEXT,status TEXT,answer INTEGER,reason TEXT);
 CREATE INDEX IF NOT EXISTS job_room ON assistant_jobs(room, status);
@@ -296,6 +297,16 @@ class Forum(ForumCore):
         self.changed(*people)
         return dict(room=r, code=code if op == "create" else "")
 
+    def first_note(self, c, u, r):
+        # Unanswered notes from older databases also start sealed. The sender
+        # always sees their own text and never receives the recipient's choice.
+        return c.execute(
+            """SELECT f.sender, f.ignored, (f.sender != ? AND a.room IS NULL) AS locked
+               FROM first_notes f LEFT JOIN note_consents a ON a.room=f.room AND a.recipient=?
+               WHERE f.room=?""",
+            (u, u, r),
+        ).fetchone()
+
     def send(self, u, d):
         key = text(d.get("key"), 80)
         require(len(key) >= 12)
@@ -334,15 +345,18 @@ class Forum(ForumCore):
             require(not (cfg and cfg["key"] and cfg["key"] in body), "请勿发送 API 密钥。")
             if kind == "direct":
                 self.check_pair(c, u, self.peer(c, u, r))
-                pending = c.execute("SELECT sender FROM first_notes WHERE room=?", (r,)).fetchone()
+                pending = self.first_note(c, u, r)
                 if pending:
-                    if pending[0] == u:
+                    if pending["sender"] == u:
                         require(
                             not c.execute("SELECT 1 FROM messages WHERE room_id=?", (r,)).fetchone(),
                             "对方回复后才能继续发送。",
                         )
                         require(question is None, "请先发送普通留言，建立会话后再邀请橘猫同学。")
                     else:
+                        require(not pending["ignored"], "请先移回来信。", 403)
+                        require(not pending["locked"], "请先同意接收这条留言。", 403)
+                        c.execute("DELETE FROM note_consents WHERE room=?", (r,))
                         c.execute("DELETE FROM first_notes WHERE room=?", (r,))
             if question:
                 require(d.get("configured", False) is bool(cfg), "接口配置刚刚变化，请核对后再发送。")
@@ -421,7 +435,16 @@ class Forum(ForumCore):
                 self.member(c, u, r)
                 require(self.kind(c, r) == "direct")
                 peer = self.peer(c, u, r)
-                if op in ("ignore", "recover"):
+                if op == "receive":
+                    self.check_pair(c, u, peer)
+                    pending = self.first_note(c, u, r)
+                    require(
+                        pending and pending["sender"] == peer and not pending["ignored"],
+                        "这条留言暂时无法接收。",
+                        403,
+                    )
+                    c.execute("INSERT OR IGNORE INTO note_consents VALUES(?,?)", (r, u))
+                elif op in ("ignore", "recover"):
                     require(
                         c.execute(
                             "UPDATE first_notes SET ignored=? WHERE room=? AND sender=?",
@@ -456,7 +479,8 @@ class Forum(ForumCore):
                 m = self.member(c, u, n)
                 kind = self.kind(c, n)
                 count = len(self.members(c, n))
-                pending = c.execute("SELECT * FROM first_notes WHERE room=?", (n,)).fetchone()
+                pending = self.first_note(c, u, n) if kind == "direct" else None
+                locked = bool(pending and pending["locked"])
                 hidden = c.execute(
                     "SELECT hidden FROM room_cleanup WHERE owner=? AND room_id=?", (u, n)
                 ).fetchone()
@@ -475,8 +499,9 @@ class Forum(ForumCore):
                             box = "ignored" if pending["ignored"] else "request"
                     if c.execute("SELECT 1 FROM blocks WHERE owner=? AND peer=?", (u, peer)).fetchone():
                         box = "blocked"
+                fields = "id,author,created" if locked else "id,author,created,body_cipher"
                 last = c.execute(
-                    "SELECT * FROM messages WHERE room_id=? AND id>? ORDER BY id DESC LIMIT 1",
+                    f"SELECT {fields} FROM messages WHERE room_id=? AND id>? ORDER BY id DESC LIMIT 1",
                     (n, m["joined_after"]),
                 ).fetchone()
                 info = dict(
@@ -485,10 +510,12 @@ class Forum(ForumCore):
                     kind=kind,
                     box=box,
                     waiting=waiting,
+                    needs_consent=locked,
                     count=count,
                     last_id=last["id"] if last else 0,
                     last_mine=bool(last and last["author"] == u),
-                    preview=self.unseal("room:" + str(n), last["body_cipher"])[:55] if last else "",
+                    preview=self.unseal("room:" + str(n), last["body_cipher"])[:55]
+                    if last and not locked else "",
                     at=last["created"] if last else 0,
                 )
                 if n == r and kind == "group":
@@ -517,6 +544,9 @@ class Forum(ForumCore):
 
     def history_page(self, c, u, r, before):
         member = self.member(c, u, r)
+        pending = self.first_note(c, u, r)
+        if pending and pending["locked"]:
+            return dict(messages=[], older=False)
         rows = []
         for row in c.execute(
             """SELECT m.*,j.mode,t.status,t.reason,t.owner AS asker

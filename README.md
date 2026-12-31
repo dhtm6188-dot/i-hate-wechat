@@ -26,7 +26,9 @@
 
 **我很怀念以前交换电话号码的日子。** 你给我号码，我可以记下来。哪天我把它从通讯录里删了，我们俩也没必要为这件事谈一次。
 
-所以这里用聊天号说话。第一条留言安静地放在「初次来信」里。你可以直接回复，也可以忽略。聊完了，收起会话就好，对方不会收到通知。
+所以这里用聊天号说话。第一条留言安静地放在「初次来信」里。点进去只看到谁留了言。你可以直接忽略或阻止，也可以点[「同意接收」](docs/consent-mobile.png)再看内容。
+
+**看完可以不回。** 对方不会收到接收或已读提示。等你回复了，对方才能发第二条。聊完了，收起会话就好，对方不会收到通知。
 
 ### 02　我有空发朋友圈，就必须有空回复你的消息吗？
 
@@ -99,7 +101,7 @@ python3 -m venv .venv
 
 I miss the days when deleting a number from my phone didn't feel like ending a friendship. I want to share a photo without having to explain why I haven't replied to every message. And when I open a chat to make dinner plans, I'd like to leave with dinner plans.
 
-This is a self-hosted text chat app with separate private and group conversations. Send a first message without a friend request. Notifications are optional. There are no read receipts or recommended feeds. Run `app.py` with Python 3.10+ for local testing. See the [mobile guide](docs/MOBILE.md) for HTTPS deployment. Messages are not end-to-end encrypted.
+This is a self-hosted text chat app with separate private and group conversations. Send a first message without a friend request. The recipient chooses whether to reveal it. The sender gets no read receipt and can only send more after a reply. Notifications are optional. There are no recommended feeds. Run `app.py` with Python 3.10+ for local testing. See the [mobile guide](docs/MOBILE.md) for HTTPS deployment. Messages are not end-to-end encrypted.
 
 ## 许可与项目资料
 

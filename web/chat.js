@@ -181,7 +181,7 @@ function list() {
     const ai = r.kind === 'assistant'
     return `<button class="thread ${room===r.id?'chosen':''}" data-action="room:${r.id}">
     ${ai?mark:avatar(r.title)}<span class="summary"><strong>${esc(r.title)}</strong>
-    <small>${esc(r.preview|| (ai?'有什么有意思的？':'聊两句吧'))}</small></span>
+    <small>${esc(r.needs_consent ? '留言内容已隐藏' : r.preview || (ai?'有什么有意思的？':'聊两句吧'))}</small></span>
     <time>${r.at?time(r.at):''}${unread(r)?'<span class="unseen" aria-label="有新消息"></span>':''}</time></button>`
   }
   const matches = r => r.title.toLowerCase().includes(query)
@@ -232,11 +232,31 @@ function select(id, read = true) {
     room = id
     input.value = drafts.get(room) || ''
     $('messages').replaceChildren()
+    $('suggestions').replaceChildren()
+    $('hint').textContent = ''
     $('composer').hidden = true
     $('peer-title').textContent = '正在打开…'
   }
   $('chat-screen').classList.toggle('reading', read)
   return refresh()
+}
+
+function sealedNote(r) {
+  const actions = r.box === 'blocked' ? button('unblock', '解除阻止', 'idea') :
+    r.box === 'ignored' ? button('recover', '移回来信', 'idea') :
+    button('receive:' + r.id, '同意接收', 'primary') +
+    '<div class="note-options">' + button('ignore', '忽略') + button('block', '阻止') + '</div>'
+  return `<div class="welcome sealed-note">
+    <svg width="80" height="68" viewBox="0 0 80 68" aria-hidden="true">
+      <rect x="6" y="9" width="68" height="48" rx="12" fill="var(--soft)" stroke="var(--stroke)" stroke-width="2"/>
+      <path d="M10 15 34 34Q40 39 46 34L70 15" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="61" cy="48" r="17" fill="var(--button)" stroke="var(--paper)" stroke-width="3"/>
+      <rect x="54" y="46" width="14" height="10" rx="3" fill="white"/>
+      <path d="M57 46V44a4 4 0 0 1 8 0v2" fill="none" stroke="white" stroke-width="2.5"/>
+    </svg>
+    <h2>${esc(r.title)} 给你留了一条消息</h2>
+    <p>同意接收后才能看到内容。<br>对方不会收到已读提示，回不回复由你决定。</p>
+    ${actions}</div>`
 }
 
 function paint() {
@@ -263,6 +283,14 @@ function paint() {
   $('room-settings-toggle').hidden = false
   const log = $('messages'),
     bottom = log.scrollHeight - log.clientHeight - log.scrollTop < 60
+  if (r.needs_consent) {
+    $('peer-subtitle').textContent = '初次来信'
+    $('composer').hidden = true
+    $('hint').textContent = ''
+    $('suggestions').replaceChildren()
+    log.innerHTML = sealedNote(r)
+    return
+  }
   const blocks = info.messages.map(m => {
     const meta = m.ai ? (m.mode === 'local' ? '本地灵感卡' : 'AI 生成') : ''
     return `<div class="message ${m.mine?'mine':''}">${m.ai?mark:m.mine?'':avatar(m.name)}
@@ -276,9 +304,9 @@ function paint() {
   if (bottom) log.scrollTop = log.scrollHeight
   const pending = info.messages.some(m => m.status === 'pending')
   $('suggestions').innerHTML = pending ? '<div class="busy">橘猫同学正在思考…</div>' :
-    r.box === 'request' ? '<div class="control">回复就能继续聊。' + button('ignore', '忽略') + button('block', '阻止') + '</div>' :
+    r.box === 'request' ? '<div class="control">你回复后，对方才能继续发。' + button('ignore', '忽略') + button('block', '阻止') + '</div>' :
     r.box === 'ignored' ? button('recover', '移回来信') : r.box === 'blocked' ? button('unblock', '解除阻止') :
-    r.waiting ? '<div class="muted center">已送出第一条留言，收到回复后可以继续聊。</div>' : ''
+    r.waiting ? '<div class="muted center">已留言，收到回复后可以继续聊。</div>' : ''
   $('composer').hidden = r.waiting || ['ignored', 'blocked'].includes(r.box)
   input.placeholder = ai ? '有什么想聊的？' : r.box === 'request' ? '直接回复…' : '接着聊，或输入 @橘猫同学 提问…'
   hint()
@@ -429,6 +457,13 @@ async function organize(action, fields = {}) {
 async function execute(action, arg, b) {
   const val = id => $(id).value.trim()
   switch (action) {
+    case 'receive': {
+      const id = Number(arg)
+      if (room !== id || !current()?.needs_consent || current().box !== 'request') return
+      await api('organize', {room: id, action: 'receive'})
+      if (room === id) await refresh()
+      return
+    }
     case 'earlier':
       return loadEarlier()
     case 'reminders':
@@ -545,7 +580,7 @@ async function execute(action, arg, b) {
         number
       })
       if (peer.room) return openRoom(peer.room, 'direct')
-      dialog('给' + peer.name + '留言', '<p>先留一句话，等对方回复后再继续。</p><textarea id="note" maxlength="1000" rows="4" placeholder="你好，我们在广场上聊过……"></textarea>' + button('start:' + number, '发送留言', 'primary wide'))
+      dialog('给' + peer.name + '留言', '<p>对方同意接收后才能看到内容。收到回复前，只能留一条。</p><textarea id="note" maxlength="1000" rows="4" placeholder="你好，我们在广场上聊过……"></textarea>' + button('start:' + number, '发送留言', 'primary wide'))
       return
     }
     case 'start': {

@@ -568,6 +568,38 @@ article p {
   margin-bottom: 9px
 }
 
+.sealed-note {
+  height: auto;
+  min-height: 100%;
+  overflow-wrap: anywhere
+}
+
+.sealed-note svg {
+  color: var(--red);
+  margin-bottom: 9px
+}
+
+.sealed-note h2 {
+  max-width: 100%
+}
+
+.sealed-note p {
+  line-height: 1.8;
+  text-wrap: balance
+}
+
+.sealed-note .primary {
+  min-width: 176px;
+  min-height: 46px
+}
+
+.note-options button {
+  min-width: 80px;
+  min-height: 44px;
+  font-size: 14px;
+  color: var(--muted)
+}
+
 .idea {
   background: var(--bg);
   border: 1px solid var(--line);

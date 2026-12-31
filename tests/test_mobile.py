@@ -49,6 +49,25 @@ class Delivery(unittest.TestCase):
                 site.history(outsider, dict(room=r, before=100))
             site.pool.shutdown()
 
+    def test_upgrade_and_restart_keep_first_notes_private(self):
+        with tempfile.TemporaryDirectory() as folder:
+            site = Forum(folder)
+            _, a = account(site, "alice")
+            tb, b = account(site, "bobby")
+            number = site.snapshot(b, None)["me"]["number"]
+            r = site.send(a, dict(number=number, body="sealed", key=secrets.token_hex(16)))["room"]
+            # Simulate a pre-consent database with an unanswered message.
+            with site.connection() as c:
+                c.execute("DROP TABLE note_consents")
+            site.pool.shutdown()
+            site = Forum(folder)
+            self.assertEqual(site.snapshot(site.auth(tb), r)["messages"], [])
+            site.organize(b, dict(room=r, action="receive"))
+            site.pool.shutdown()
+            site = Forum(folder)
+            self.assertEqual(site.snapshot(site.auth(tb), r)["messages"][0]["body"], "sealed")
+            site.pool.shutdown()
+
     def test_origin_and_registration(self):
         with tempfile.TemporaryDirectory() as folder:
             origin = "https://chat.example.org"
@@ -107,6 +126,9 @@ class Delivery(unittest.TestCase):
             with site.connection() as c:
                 peer = site.seat(c, b)
             r = site.send(a, dict(number=peer, body="first", key=secrets.token_hex(16)))["room"]
+            with site.connection() as c:
+                self.assertEqual(c.execute("select count(*) from push_queue").fetchone()[0], 0)
+            site.organize(b, dict(room=r, action="receive"))
             with site.connection() as c:
                 self.assertEqual(c.execute("select count(*) from push_queue").fetchone()[0], 0)
             send(site, b, r, "reply")
