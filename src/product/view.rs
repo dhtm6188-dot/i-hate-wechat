@@ -1,4 +1,5 @@
 use super::*;
+mod forum;
 
 fn icon(name: &str) -> String {
     let d=match name{
@@ -95,7 +96,7 @@ impl Desk {
         s += "</div><div class='utility'>";
         s += &button(
             "clock",
-            &format!("{}<span>离线</span> {}", icon("clock"), hm(self.now)),
+            &format!("{}<span>本地</span> {}", icon("clock"), hm(self.now)),
             "clock",
         );
         s += &tool("present", "shield", "演示模式");
@@ -265,7 +266,12 @@ impl Desk {
     fn conversation(&self, i: usize) -> String {
         let r = &self.rooms[i];
         let context = if i == CAT {
-            "预写示例 · 未连接 AI".to_string()
+            if self.ai.enabled[0] {
+                "个人 API · 仅本次问题"
+            } else {
+                "本地示例 · 未接入 API"
+            }
+            .to_string()
         } else if r.invited {
             "私人邀请".into()
         } else if r.request() {
@@ -393,7 +399,7 @@ impl Desk {
             let mine = m.kind == MINE;
             let face = if mine {
                 self.me().face
-            } else if m.kind == AI {
+            } else if matches!(m.kind, AI | GENERATED) {
                 CAT
             } else if r.group() {
                 if m.body.starts_with("陈一") {
@@ -413,6 +419,8 @@ impl Desk {
             };
             let speaker = if m.kind == AI {
                 "<small>橘猫同学 · 本地示例</small>"
+            } else if m.kind == GENERATED {
+                "<small>橘猫同学 · API 回复</small>"
             } else {
                 ""
             };
@@ -422,6 +430,9 @@ impl Desk {
                 String::new()
             };
             write!(s,"<div class='talk {}'>{}<div class='talk-content'><div class='bubble {}'>{speaker}{photo}{body}</div><time>{stamp}</time></div></div>",if mine{"own"}else{""},avatar(face),if mine{"mine"}else{""}).unwrap()
+        }
+        if self.ai.active.values().any(|&room| room == i) {
+            s += "<p class='hint' role='status'>橘猫同学正在思考…</p>";
         }
         s += "</div>";
         if r.archived {
@@ -466,6 +477,14 @@ impl Desk {
                 s += &button(cmd, v, if n == self.style { "on" } else { "" })
             }
             s += &btn("suggest", "看看示例");
+            s += &btn(
+                "api",
+                if self.ai.enabled[0] {
+                    "管理 API"
+                } else {
+                    "接入 API"
+                },
+            );
             s += "</div>"
         }
         if r.request() {
@@ -478,11 +497,18 @@ impl Desk {
         } else {
             "写点什么…".into()
         };
-        let mention = if !self.work && i != CAT && !r.outbound {
+        let mention = if i != CAT && !r.outbound {
             btn("mention", "@橘猫同学")
         } else {
             String::new()
         };
+        if self.ai.enabled[self.work as usize] && !r.outbound {
+            s += &hint(if i == CAT {
+                "个人 API 已开启 · 发送本次问题，可能计费"
+            } else {
+                "仅 @橘猫同学 后的提问会发给个人 API，可能计费"
+            });
+        }
         let receiver = if r.group() {
             format!("{} · {} 人", name(r), r.people)
         } else if self.night() {
@@ -500,70 +526,18 @@ impl Desk {
         write!(s,"<form>{}<div class='tools'>{mention}<small>{receiver}</small>{}<button class='red' type='submit'>{send}</button></div></form>",entry("写消息",&r.draft,&placeholder,500),tool("send-menu","clock","发送选项")).unwrap();
         s
     }
-    fn plaza(&self) -> String {
-        let mut s=format!("<div class='sheet-page'><div class='heading'><h2>广场</h2>{}</div><p class='intro'>只看{}号 · 按发布时间排列</p><div class='compose-post'>{}{}<div><small>发布到{}广场</small>{}</div></div>",self.toggle(),self.space(),avatar(self.me().face),entry("分享动态",&self.me().post,"今天有什么想分享的？",500),self.space(),red("publish","发布"));
-        for (n, p) in self
-            .posts
-            .iter()
-            .enumerate()
-            .filter(|(_, p)| p.work == self.work)
-        {
-            let mine = p.author == usize::MAX;
-            let (av, nick) = if mine {
-                (self.me().face, esc(&self.me().name))
-            } else {
-                (self.rooms[p.author].face, name(&self.rooms[p.author]))
-            };
-            let time = if p.at == 0 {
-                "昨天".into()
-            } else {
-                self.when(p.at)
-            };
-            write!(
-                s,
-                "<article>{}<div><b>{nick}</b><time>{time}</time><p>{}</p>{}",
-                avatar(av),
-                esc(&p.text),
-                if p.photo { scenery() } else { String::new() }
-            )
-            .unwrap();
-            if !mine {
-                let id = p.author;
-                let key = if id == OUT {
-                    "write".into()
-                } else {
-                    format!("contact-{id}")
-                };
-                let dest = if self.rooms[id].started {
-                    "查看会话".into()
-                } else {
-                    format!("给{nick}留言")
-                };
-                let liked = if p.liked {
-                    "已喜欢 · 仅作者可见"
-                } else {
-                    "喜欢"
-                };
-                write!(
-                    s,
-                    "<div class='post-links'>{}{}</div>",
-                    button(
-                        &format!("like-{n}"),
-                        &format!("{}{liked}", icon("heart")),
-                        if p.liked { "liked" } else { "" }
-                    ),
-                    btn(&key, &dest)
-                )
-                .unwrap()
-            }
-            s += "</div></article>"
-        }
-        s += "<div class='end'>今天就到这里。</div></div>";
-        s
-    }
     fn settings(&self) -> String {
         let mut s=format!("<div class='sheet-page'><div class='heading'><h2>我的</h2>{}</div><div class='profile-box'>{}<div><h2>{}</h2><small>{}号 · {}</small></div>{}</div>",self.toggle(),avatar(self.me().face),esc(&self.me().name),self.space(),self.my_number(),btn("edit","修改资料"));
         s += "<div class='options'>";
+        s += &action(
+            "api",
+            if self.ai.enabled[self.work as usize] {
+                "橘猫同学 · 管理个人 API"
+            } else {
+                "橘猫同学 · 接入个人 API"
+            },
+        );
+        s += &action("bio", "编辑广场简介");
         s += &action("new-card", "生成送货用的七天临时号");
         s += &action("clock", "离线时钟与示例消息");
         s += &action("present", "开启演示模式");
@@ -758,11 +732,12 @@ impl Desk {
                 "视频邀请"
             }
             Help => {
-                body+="<div class='guide'><b>用一段对话试试</b><p>给小满发消息，五秒内撤回。点输入框旁的时钟，可以回复后静音。陈一还有一条视频邀请。</p><b>再换个身份</b><p>在生活和工作之间切换，看看各自的草稿、初次来信、群聊和广场。用生活号点「＋」输入 2951，试试只留一句话。</p><b>把时间调到深夜</b><p>点右上时钟，快进到 23:00。工作号默认预约到早上。试试到期的临时群和七天号码。</p><b>想要一点安静</b><p>点聊天标题设置免打扰。点盾牌暂时遮住整个应用。所有互动只在本页模拟，不联网。</p></div>";
+                body+="<div class='guide'><b>用一段对话试试</b><p>给小满发消息，五秒内撤回。点输入框旁的时钟，可以回复后静音。陈一还有一条视频邀请。</p><b>再换个身份</b><p>在生活和工作之间切换，看看各自的草稿、初次来信、群聊和广场。用生活号点「＋」输入 2951，试试只留一句话。</p><b>把时间调到深夜</b><p>点右上时钟，快进到 23:00。工作号默认预约到早上。试试到期的临时群和七天号码。</p><b>想要一点安静</b><p>点聊天标题设置免打扰。点盾牌暂时遮住整个应用。默认离线。启用个人 API 后，测试、提问和主动润色会联系你指定的服务。</p></div>";
                 body += &action("stories", "回看 20 个对比场景");
                 "使用指引"
             }
             Panel::None => return String::new(),
+            other => return self.square_panel(other),
         };
         format!("<div class='shade-panel'><section class='modal-card' role='dialog' aria-modal='true' aria-label='{title}'><div class='heading'><h3>{title}</h3>{}</div>{body}</section></div>",tool("close","close","关闭"))
     }

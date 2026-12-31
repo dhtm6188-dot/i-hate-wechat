@@ -37,7 +37,9 @@ fn main() -> std::io::Result<()> {
         .replace("/*SCENES*/", &fs::read_to_string("ui/scenes.css")?)
         .replace("/*TOUR*/", &fs::read_to_string("ui/tour.css")?)
         .replace("/*DESK*/", &fs::read_to_string("ui/desk.css")?)
-        .replace("/*JS*/", &fs::read_to_string("ui/bridge.js")?);
+        .replace("/*SOCIAL*/", &fs::read_to_string("ui/forum.css")?)
+        .replace("/*JS*/", &fs::read_to_string("ui/bridge.js")?)
+        .replace("/*ASSISTANT*/", &fs::read_to_string("ui/assistant.js")?);
     for (tag, file) in [
         ("__LOGO__", "assets/logo.svg"),
         ("__HOLIDAY__", "assets/holiday.png"),

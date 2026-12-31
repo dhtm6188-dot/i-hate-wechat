@@ -126,6 +126,7 @@ fn screen_privacy_and_identity_scope() {
     run(&mut m, &["me", "edit"]);
     m.apply("apply-profile", "小栗子");
     m.apply("plaza", "");
+    m.apply("compose", "");
     m.apply("publish", "<script>晚安</script>");
     assert!(m.render().contains("&lt;script&gt;"));
     assert!(m.render().contains("小栗子"));
@@ -157,10 +158,69 @@ fn opt_in_snapshot_round_trips_and_rejects_truncation() {
     run(&mut m, &["me", "save-local"]);
     let data = m.desk.snapshot();
     assert!(!data.is_empty());
-    assert!(Desk::restore(&data[..data.len() - 2], START).is_none());
+    assert!(Desk::restore(&data[..data.char_indices().last().unwrap().0], START).is_none());
     let restored = Desk::restore(&data, START + 10).unwrap();
     assert_eq!(restored.rooms[0].messages.last().unwrap().body, "🌊:\nHi");
     assert!(restored.rooms[0].pending.is_none());
     m.apply("save-local", "");
     assert!(m.desk.snapshot().is_empty());
+}
+
+#[test]
+fn square_drafts_filters_and_interactions_survive_restore() {
+    let mut m = start();
+    run(&mut m, &["plaza", "compose", "ask-post", "tag-0", "tag-2"]);
+    m.apply("close", "周末去散步吗？");
+    run(&mut m, &["work", "compose"]);
+    assert!(!m.render().contains("周末去散步吗"));
+    run(&mut m, &["close", "life", "compose"]);
+    assert!(m.render().contains("周末去散步吗"));
+    m.apply("publish", "周末去散步吗？");
+    assert!(m.desk.board.items[0].question);
+    assert_eq!(m.desk.board.items[0].topics, 5);
+    run(&mut m, &["mark-0", "discuss-0"]);
+    m.apply("reply-post", "去！");
+    run(&mut m, &["close", "scope-2"]);
+    assert_eq!(m.desk.square_entries(), vec![0]);
+    run(&mut m, &["scope-0", "follow-0", "scope-1"]);
+    assert_eq!(m.desk.square_entries(), vec![1]);
+    run(&mut m, &["reset-filters", "me", "save-local"]);
+    let mut d = Desk::restore(&m.desk.snapshot(), START).unwrap();
+    assert_eq!(d.board.items[0].replies[0].text, "去！");
+    assert!(d.board.items[0].saved);
+    assert_eq!(d.board.followed, vec![0]);
+    d.board.applied = "散步吗".into();
+    assert_eq!(d.square_entries(), vec![0]);
+    d.work = true;
+    assert!(d.square_entries().is_empty());
+}
+#[test]
+fn previous_snapshots_still_open_with_the_new_forum() {
+    let mut m = start();
+    run(&mut m, &["me", "save-local"]);
+    let bytes = m.desk.snapshot();
+    let (old, _) = bytes.split_once("forum1:").unwrap();
+    let d = Desk::restore(old, START).unwrap();
+    assert_eq!(d.posts.len(), d.board.items.len());
+}
+#[test]
+fn only_explicit_ai_questions_leave_the_chat_and_not_on_undo() {
+    let mut m = start();
+    m.desk.ai.enabled[0] = true;
+    m.apply("send", "普通消息");
+    run(&mut m, &["deliver-now"]);
+    assert!(m.desk.ai.authorized.is_empty());
+    m.apply("send", "不要发送这句话 @橘猫同学 给个建议");
+    assert!(m.desk.ai.authorized.contains(&0));
+    m.apply("cancel-send", "");
+    assert!(m.desk.ai.authorized.is_empty());
+    assert_eq!(
+        assistant::question(0, &m.desk.rooms[0], "私人内容 @橘猫同学 只发这个"),
+        Some("只发这个".into())
+    );
+    assert!(assistant::question(OUT, &m.desk.rooms[OUT], "@橘猫同学 首条留言").is_none());
+    assert!(assistant::question(0, &m.desk.rooms[0], "普通聊天").is_none());
+    run(&mut m, &["me", "save-local"]);
+    let d = Desk::restore(&m.desk.snapshot(), START).unwrap();
+    assert_eq!(d.ai.enabled, [false, false]);
 }

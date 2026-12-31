@@ -83,6 +83,8 @@ record!(Message:kind,body,at);
 record!(Pending:text,due,quiet,scheduled);
 record!(Post:work,author,text,liked,at,photo);
 record!(Identity:name,face,post);
+record!(Reply:author,text,at);
+record!(Meta:topics,question,saved,replies,draft,file,data);
 impl Desk {
     pub(crate) fn snapshot(&self) -> String {
         if !self.save {
@@ -100,6 +102,13 @@ impl Desk {
         self.seq.put(&mut s);
         for i in 0..self.rooms.len() {
             self.ranks.get(&i).copied().put(&mut s)
+        }
+        s.push_str("forum1:");
+        self.board.items.put(&mut s);
+        self.board.followed.put(&mut s);
+        for i in 0..2 {
+            self.board.writing[i].put(&mut s);
+            self.board.bios[i].put(&mut s)
         }
         s
     }
@@ -140,8 +149,32 @@ impl Desk {
                 d.ranks.insert(i, rank);
             }
         }
+        d.board = Board::seed(&d.posts);
         if !s.is_empty() {
-            return None;
+            s = s.strip_prefix("forum1:")?;
+            d.board.items = Field::get(&mut s)?;
+            d.board.followed = Field::get(&mut s)?;
+            for i in 0..2 {
+                d.board.writing[i] = Field::get(&mut s)?;
+                d.board.bios[i] = Field::get(&mut s)?
+            }
+            if !s.is_empty()
+                || d.board.items.len() != d.posts.len()
+                || d.board
+                    .items
+                    .iter()
+                    .chain(d.board.writing.iter())
+                    .any(|item| !item.valid())
+            {
+                return None;
+            }
+            for (p, m) in d.posts.iter().zip(&d.board.items) {
+                if m.replies.iter().any(|r| {
+                    r.author != ME && !d.rooms.get(r.author).is_some_and(|a| a.work == p.work)
+                }) {
+                    return None;
+                }
+            }
         }
         d.now = wall + d.offset;
         d.process();

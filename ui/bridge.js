@@ -9,10 +9,11 @@ async function start(){
   const engine=instance.exports;
   let deadline=0, timer, saved=false, savingFailed=false, pressed=false, composing=false;
   const key='ihw-desk-v1';
+  /*ASSISTANT*/
   const wall=()=>Math.floor(Date.now()/1000)-new Date().getTimezoneOffset()*60;
   const write=text=>{for(const c of text) engine.input(c.codePointAt(0))};
   const read=addr=>decode.decode(new Uint8Array(engine.memory.buffer,addr,engine.size()));
-  const field=()=>$('.modal-card')?$('.modal-card textarea'):$('textarea');
+  const field=()=>$('.modal-card')?$('.modal-card textarea'):$('.board-search input')||$('textarea');
   function warn(text){
     const notice=document.createElement('div');
     notice.className='flash';notice.textContent=text;
@@ -92,7 +93,9 @@ async function start(){
     }
     if($('.sheet-page')&&pageTop!==undefined&&!['publish','work','life','plaza','me'].includes(action))$('.sheet-page').scrollTop=pageTop;
     if($('.threads')&&listTop!==undefined&&['tick','peek','mute','close','call','card','send-menu'].includes(action))$('.threads').scrollTop=listTop;
-    if(action==='tick'&&caret&&field()){
+    if($('.reply-box')&&action==='reply-post')$('.modal-card').scrollTop=$('.modal-card').scrollHeight;
+    if($('.square')&&/^(topic-|scope-|recent$|activity$|search$|clear-search|by-author|reset-filters)/.test(action))$('.square').scrollTop=0;
+    if(['tick','assistant-update'].includes(action)&&caret&&field()){
       field().focus({preventScroll:true}); field().setSelectionRange(...caret);
     }
     $('#home').hidden=page!==0;
@@ -127,12 +130,17 @@ async function start(){
     if($('form textarea')) $('form .red').disabled=!$('form textarea').value.trim();
     if($('.compose-post textarea')) $('[data-act="publish"]').disabled=!$('.compose-post textarea').value.trim();
     if(['cancel-send','call-text'].includes(action)) field()?.focus({preventScroll:true});
+    if(action==='search'&&$('.board-search input'))$('.board-search input').focus({preventScroll:true});
+    drain();
     if(page!==3 || /^(stories|scene-\d+|next-scene|prev-scene|reset)$/.test(action)) window.scrollTo(0,0);
   }
   document.addEventListener('change',e=>{
+    if(e.target.id==='attachment')return attach(e.target.files[0]);
+    if(e.target.id==='feed-sort')return dispatch(e.target.value);
     if(e.target.matches('.directory select')) dispatch(e.target.value);
   });
   document.addEventListener('input',e=>{
+    if(e.target.matches('.write-area textarea'))$('#characters').textContent=Array.from(e.target.value).length+' / 2000';
     if(e.target.matches('form textarea')) $('form .red').disabled=!e.target.value.trim();
     if(e.target.matches('.compose-post textarea')) $('[data-act="publish"]').disabled=!e.target.value.trim();
   });
@@ -151,12 +159,14 @@ async function start(){
     const btn=e.target.closest('[data-act]');
     if(!btn) return;
     const action=btn.dataset.act;
+    if(action==='api')return openAPI();
+    if(action==='polish')return polish();
     if(action==='reset') return dialog.showModal();
     if(action==='save-local'&&!saved){
       try{localStorage.setItem(key+'.check','1');localStorage.removeItem(key+'.check')}
       catch{warn('此浏览器没有开放本机存储。本次仍可离线体验。');return}
     }
-    if(action==='confirm'){dialog.close();return dispatch('reset')}
+    if(action==='confirm'){clearAssistant();dialog.close();return dispatch('reset')}
     if(action==='mention'){
       const area=$('textarea');
       if(!area.value.includes('@橘猫同学')) area.value='@橘猫同学 '+area.value;
@@ -169,8 +179,10 @@ async function start(){
   $('#cancel').onclick=()=>dialog.close();
   document.addEventListener('submit',e=>{e.preventDefault();dispatch('send')});
   document.addEventListener('keydown',e=>{
+    if(apiPanel.open)return;
+    if(e.key==='Enter'&&!e.isComposing&&e.target.matches('.board-search input')){e.preventDefault();dispatch('search');return}
     if(e.key==='Escape'&&!dialog.open&&$('.modal-card')){dispatch('close');return}
-    if(!e.isComposing && e.key==='Enter'&&!e.shiftKey&&e.target.matches('.modal-card textarea')){
+    if(!e.isComposing && e.key==='Enter'&&!e.shiftKey&&e.target.matches('.modal-card:not(.forum-modal) textarea')){
       e.preventDefault();$('.modal-card .red')?.click();return;
     }
     if(document.body.classList.contains('stories')&&!dialog.open&&!e.target.matches('textarea, select')&&!e.metaKey&&!e.altKey&&!e.ctrlKey){

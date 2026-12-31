@@ -1,6 +1,10 @@
 //! One offline inbox, timeline and clock shared by every product surface.
 use super::*;
+mod assistant;
+mod square;
 mod store;
+use assistant::*;
+use square::*;
 #[cfg(test)]
 mod tests;
 mod view;
@@ -20,6 +24,7 @@ const MINE: u8 = 1;
 const AI: u8 = 2;
 const PHOTO: u8 = 3;
 const EVENT: u8 = 4;
+const GENERATED: u8 = 5;
 #[derive(Default, Clone, PartialEq, Debug)]
 pub(super) struct Message {
     kind: u8,
@@ -130,6 +135,12 @@ enum Tab {
 }
 #[derive(Copy, Clone, PartialEq, Debug, Default)]
 enum Panel {
+    Bio,
+    Compose,
+    Discuss(usize),
+    Author(usize),
+    Interactions,
+    Guide,
     #[default]
     None,
     Card,
@@ -146,6 +157,8 @@ pub(super) struct Desk {
     pub(super) rooms: Vec<Room>,
     profiles: [Identity; 2],
     posts: Vec<Post>,
+    board: Board,
+    ai: Assistant,
     work: bool,
     tab: Tab,
     room: Option<usize>,
@@ -248,14 +261,17 @@ impl Default for Desk {
         for (author, text) in [
             (0, "从江边骑车回来，刚好赶上了今天的晚霞。"),
             (3, "翻出一台胶片机，里面居然还剩四张。周末打算拿去拍海。"),
-            (OUT, "散步走错了两条街，发现一家很好吃的面馆。"),
+            (OUT, "散步走错两条街，发现了一家手擀面馆。有没有人也喜欢不看地图，随便走走？"),
+            (1,"租的房子只有一小块朝北的窗台，想养点不怕阴的植物。大家有什么好养活的推荐吗？"),
+            (OTHER,"周日下午想沿着旧铁路走到河边，一小时左右，路上可以拍照。有想一起去的吗？"),
+            (5,"大家有没有适合小团队的会议记录方法？我试过轮流记录，散会后总找不到最后定下来的那几件事。"),
             (
                 7,
                 "三楼的小会议室多了一块白板，画流程图终于不用挤在一张纸上了。",
             ),
         ] {
             posts.push(Post {
-                work: author == 7,
+                work: matches!(author,5|7),
                 author,
                 text: text.into(),
                 photo: author == 0,
@@ -276,6 +292,8 @@ impl Default for Desk {
                     post: String::new(),
                 },
             ],
+            board: Board::seed(&posts),
+            ai: Default::default(),
             posts,
             work: false,
             tab: Tab::Direct,
@@ -397,7 +415,10 @@ impl Desk {
         match self.panel {
             Edit => self.editing = cut(body, 18),
             New | NewGroup => self.lookup = cut(body, 32),
-            Panel::None if page == Plaza => self.profiles[self.work as usize].post = cut(body, 500),
+            Panel::Bio => self.editing = cut(body, 80),
+            Panel::Compose => self.profiles[self.work as usize].post = cut(body, 2000),
+            Panel::Discuss(i) => self.board.items[i].draft = cut(body, 500),
+            Panel::None if page == Plaza => self.board.query = cut(body, 60),
             Panel::None if page == Chats => {
                 if let Some(id) = self.room {
                     if self.rooms[id].writable(self.now) {
@@ -411,7 +432,7 @@ impl Desk {
     fn deliver(&mut self, id: usize, p: Pending) {
         let room = &mut self.rooms[id];
         let t = p.due;
-        let mention = p.text.contains("@橘猫同学");
+        let prompt = assistant::question(id, room, &p.text);
         room.push(MINE, &p.text, t);
         if room.letter == Some(Accepted) {
             room.letter = Some(Replied)
@@ -419,8 +440,20 @@ impl Desk {
         if p.quiet {
             room.quiet_until = t + HOUR
         }
-        if id == CAT || (mention && !room.work && !room.outbound) {
-            room.push(AI, REPLIES[self.style], t)
+        let authorized = self.ai.authorized.remove(&id);
+        let style = if room.work {
+            self.ai.work_style
+        } else {
+            self.style
+        };
+        if let Some(prompt) = prompt {
+            if prompt.is_empty() {
+                room.push(EVENT, "请在 @橘猫同学 后面写下问题。", t)
+            } else if authorized && self.ai.enabled[room.work as usize] {
+                self.ai.enqueue(id, room.work, style, prompt);
+            } else {
+                room.push(AI, REPLIES[style], t)
+            }
         }
         self.bump(id)
     }
@@ -483,6 +516,10 @@ impl Desk {
         if r.expired(due) {
             self.feedback = "送达前会话将到期，请提前发送。".into();
             return;
+        }
+        self.ai.authorized.remove(&id);
+        if self.ai.enabled[self.work as usize] && assistant::question(id, r, &r.draft).is_some() {
+            self.ai.authorized.insert(id);
         }
         let text = std::mem::take(&mut r.draft);
         r.pending = Some(Pending {
@@ -581,6 +618,11 @@ impl Desk {
         if self.showcase {
             return;
         }
+        if (*page == Plaza || (*page == Me && matches!(cmd, "bio" | "save-bio")))
+            && self.square_action(cmd)
+        {
+            return;
+        }
         let index = |prefix: &str| {
             cmd.strip_prefix(prefix)
                 .and_then(|s| s.parse::<usize>().ok())
@@ -618,6 +660,7 @@ impl Desk {
         }
         match cmd {
             "life" | "work" => {
+                self.board.clear_search();
                 self.work = cmd == "work";
                 if *page == Home || *page == Stories {
                     *page = Chats
@@ -692,21 +735,6 @@ impl Desk {
                 p.name = self.editing.trim().into();
                 p.face = self.face_pick;
                 self.close()
-            }
-            "publish" => {
-                let p = &mut self.profiles[self.work as usize];
-                if !p.post.trim().is_empty() {
-                    self.posts.insert(
-                        0,
-                        Post {
-                            work: self.work,
-                            author: usize::MAX,
-                            text: std::mem::take(&mut p.post),
-                            at: self.now,
-                            ..Default::default()
-                        },
-                    )
-                }
             }
             "clock" => self.panel = Clock,
             "hour" => self.advance(HOUR),
@@ -861,6 +889,7 @@ impl Desk {
             "send-menu" if r.writable(self.now) => self.panel = Time,
             "send" | "urgent" | "schedule" | "send-quiet" => self.queue(id, cmd),
             "cancel-send" => {
+                self.ai.authorized.remove(&id);
                 if let Some(p) = r.pending.take() {
                     r.draft = p.text;
                     self.close()
