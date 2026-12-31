@@ -6,11 +6,11 @@
 
 我们把 20 个让人犯难的瞬间做成了可以亲手试的前后对比，又把这些改法放进了同一个 **Rust + WebAssembly 聊天客户端**。你可以在生活号里约朋友去看海，换到工作号预约明早的消息，再回来接着写那半句没发完的话。
 
-**[下载完整版 ZIP](https://github.com/dhtm6188-dot/i-hate-wechat/archive/refs/heads/main.zip)** · [完整产品](#完整产品) · [新建群聊](#新建群聊) · [聊天广场](#聊天广场) · [橘猫AI助手](#橘猫ai助手) · [20 个瞬间](#体验前后对比) · [贡献第 21 个瞬间](https://github.com/dhtm6188-dot/i-hate-wechat/issues/new?template=moment-21.yml)
+**[下载完整版 ZIP](https://github.com/dhtm6188-dot/i-hate-wechat/archive/refs/heads/main.zip)** · [完整产品](#完整产品) · [新建群聊](#新建群聊) · [加入群聊](#加入群聊) · [聊天广场](#聊天广场) · [橘猫AI助手](#橘猫ai助手) · [20 个瞬间](#体验前后对比) · [贡献第 21 个瞬间](https://github.com/dhtm6188-dot/i-hate-wechat/issues/new?template=moment-21.yml)
 
 解压后双击 **`product.html`** 直接进入聊天，或打开 **`index.html`** 先看 20 个对比场景。无需安装 Rust、注册账号或启动服务器。
 
-> **这是本机体验版。** 聊天和广场默认离线，消息、帖子和互动不会发到别人的设备。启用个人 API 后，橘猫AI助手可以向你指定的服务发出真实请求。
+> **默认离线，按需联网。** 双击 HTML 即可体验本机聊天和广场。想和朋友跨设备加入同一群聊，请使用[可选的 Rust 共享群服务](server/README.md)。橘猫AI助手另可接入自己的 API。
 
 ## 完整产品
 
@@ -47,9 +47,28 @@
 
 - 新群可以选 4、6、8、12 人，或输入 2～12 的整数。上限包含自己，邀请会先预留名额。
 - 可以先独自建群。点群名进入「群设置与邀请」补邀联系人或调整上限。在本机点「模拟接受」，成员数才会增加。
-- 每个身份、联系人、群聊和临时号都使用独立的六位随机数字。号码仅在本机体验中有效，截图里的号码与实际分配的号码可能不同。
+- 本机用户号和群号由当前客户端分配。共享群另由站点分配六位群号，截图里的号码与实际分配的号码可能不同。
 
 [查看桌面版建群窗口](docs/client/group-desktop.png)
+
+## 加入群聊
+
+**先看看和谁聊，再决定要不要加入。** 群主分享六位群号、二维码或邀请链接。朋友打开「群聊 → 加入群聊」，输群号、扫一扫或从图片识别。三种方式都先打开群资料。
+
+<p align="center">
+  <img src="docs/client/invite-qr.png" width="30%" alt="共享群的六位群号和邀请二维码">
+  <img src="docs/client/join-number.png" width="30%" alt="输入群号、扫一扫或从图片识别">
+  <img src="docs/client/join-preview.png" width="30%" alt="确认前先看群名、群主、全部成员昵称和剩余名额">
+</p>
+
+选择「暂不加入」，不会出现在成员列表中，群里也收不到提示。有人抢先加入时，要先看过更新的名单再确认。加入后只能查看自己进群后的消息。
+
+- **本机试用**　生活号进入「群聊 → 加入群聊 → 试试待接受的邀请」。本机群号和二维码只在当前体验数据中有效。
+- **跨设备共享**　两台设备打开同一自托管站点。首次使用要输入管理员提供的站点口令。群主选择「共享群聊」建群，朋友确认加入后可以收发文字。共享群消息由服务器保存，没有端到端加密。
+
+[自托管与双人试用指南](server/README.md) · [看加入后的群聊](docs/client/shared-chat.png)
+
+*以上截图使用测试数据和示例域名，二维码不是有效的公开邀请。*
 
 ## 聊天广场
 
@@ -300,11 +319,11 @@ Issue 是公开的，请用化名和改写过的对话，不要贴真实聊天�
 
 人物、对话和新闻标题均为虚构。横线那一幕写的是看到空白时的猜测，不能据此判断他人的隐私设置。所有示例都打包在本地文件里，包括未展开的留言。请勿输入敏感信息。
 
-当前版本没有真实账户、跨设备通信、远程广场或消息投递。默认刷新会清空本页体验。预约、到期和静音按离线时钟运行，可主动快进，不会启动后台服务。投稿链接由你主动点击后才打开 GitHub。[旧版 Python 联网实验](https://github.com/dhtm6188-dot/i-hate-wechat/tree/legacy/python-chat)保留在独立分支，和这个离线原型分开。
+本机模式没有真实账户、跨设备通信或远程广场。默认刷新会清空本机体验。自托管站点单独提供共享群聊，使用有效期 30 天的浏览器身份。预约、到期和静音按离线时钟运行，可主动快进，不会启动后台服务。投稿链接由你主动点击后才打开 GitHub。[旧版 Python 联网实验](https://github.com/dhtm6188-dot/i-hate-wechat/tree/legacy/python-chat)保留在独立分支，和这个离线原型分开。
 
 ## 本地开发
 
-体验产品可直接打开根目录的 [product.html](product.html)，对比场景从 [index.html](index.html) 进入。修改代码需要 Rust 工具链和 WebAssembly 标准库。没有第三方 Rust 依赖，也不需要 npm。
+体验产品可直接打开根目录的 [product.html](product.html)，对比场景从 [index.html](index.html) 进入。修改代码需要 Rust 工具链和 WebAssembly 标准库。客户端不需要 npm 或第三方 Rust 依赖。[可选服务器](server/README.md)有独立的 Cargo 清单和锁文件。
 
 ```sh
 rustup target add wasm32-unknown-unknown
@@ -322,4 +341,4 @@ cargo run --locked --offline --bin package
 - [ui](ui) 提供界面、样式和连接浏览器与 WebAssembly 的 JavaScript。
 - [package.rs](package.rs) 编译 Rust，把界面、图片和 WebAssembly 打包进单个 HTML 文件。修改后请重新生成根目录的 `index.html` 和 `product.html`，并按[离线验收清单](docs/check.md)检查。
 
-代码使用 [MIT 许可](LICENSE)。这是独立的产品设计实验，与微信及腾讯没有隶属关系。项目名表达个人使用感受。
+项目原创代码使用 [MIT 许可](LICENSE)。内嵌的[二维码组件](ui/vendor/README.md)保留各自许可。这是独立的产品设计实验，与微信及腾讯没有隶属关系。项目名表达个人使用感受。

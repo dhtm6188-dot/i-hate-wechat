@@ -13,3 +13,6 @@ __pycache__/
 *.zip
 .private/
 backups/
+
+/server/target/
+/server/state/

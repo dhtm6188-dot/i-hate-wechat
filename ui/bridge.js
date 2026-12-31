@@ -22,6 +22,7 @@ async function start(){
   const write=text=>{for(const c of text) engine.input(c.codePointAt(0))};
   const read=addr=>decode.decode(new Uint8Array(engine.memory.buffer,addr,engine.size()));
   const field=()=>$('.modal-card')?$('.modal-card textarea'):$('.board-search input')||$('textarea');
+  /*JOINGROUP*/
   function warn(text){
     const notice=document.createElement('div');
     notice.className='flash';notice.textContent=text;
@@ -89,6 +90,7 @@ async function start(){
     write(action+'\n'+draft);
     const addr=engine.run(), page=engine.page();
     stage.innerHTML=read(addr);
+    groups.afterRender(action);
     const holiday=$('.holiday-mini');
     if(holiday)holiday.append($('.holiday').cloneNode());
     const product=[1,2,4].includes(page);
@@ -201,12 +203,12 @@ async function start(){
   $('#cancel').onclick=()=>dialog.close();
   document.addEventListener('submit',e=>{e.preventDefault();dispatch('send')});
   document.addEventListener('keydown',e=>{
-    if(apiPanel.open)return;
+    if(apiPanel.open||groups.open())return;
     if(e.key==='Enter'&&!e.isComposing&&e.target.matches('.board-search input')){e.preventDefault();dispatch('search');return}
     if(e.target.id==='group-limit' && e.key==='Enter'){e.preventDefault(); e.target.blur(); return}
     if(e.key==='Escape'&&!dialog.open&&$('.modal-card')){dispatch('close');return}
     if(!e.isComposing && e.key==='Enter'&&!e.shiftKey&&e.target.matches('.modal-card:not(.forum-modal) textarea')){
-      e.preventDefault();$('.modal-card .red')?.click();return;
+      e.preventDefault();Array.from(document.querySelectorAll('.modal-card .red')).find(b=>b.offsetWidth)?.click();return;
     }
     if(document.body.classList.contains('stories')&&!dialog.open&&!e.target.matches('textarea, select')&&!e.metaKey&&!e.altKey&&!e.ctrlKey){
       if(e.key==='ArrowRight') dispatch('next-scene');
@@ -219,5 +221,6 @@ async function start(){
   });
   startProduct();
   dispatch((document.documentElement.hasAttribute('data-product')||location.hash==='#product'||location.pathname.endsWith('/product.html'))?'product':'stories');
+  groups.onLink();
 }
 start().catch(showError);

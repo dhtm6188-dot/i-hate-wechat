@@ -47,7 +47,11 @@ impl Desk {
     pub(super) fn group_form(&self) -> String {
         let g = &self.plan.data;
         let edit = self.plan.editing.is_some();
-        let mut html=format!("<div class='shade-panel'><section role='dialog' aria-modal='true' aria-label='{}' class='modal-card group-form'><div class='heading'><h3>{}</h3>{}</div><div class='group-fields'><div class='theme-grid' role='group' aria-label='群聊主题'>",if edit{"群设置"}else{"新建群聊"},if edit{"群设置"}else{"新建群聊"},tool("close","close","关闭"));
+        let mut html=format!("<div class='shade-panel'><section role='dialog' aria-modal='true' aria-label='{}' class='modal-card group-form'><div class='heading'><h3>{}</h3>{}</div><div class='group-fields'>",if edit{"群设置"}else{"新建群聊"},if edit{"群设置"}else{"新建群聊"},tool("close","close","关闭"));
+        if !edit {
+            html+="<div class='hosted-only group-target'><button type='button' data-group='target-server'>共享群聊</button><button type='button' data-group='target-local'>仅本机</button></div>";
+        }
+        html += "<div class='theme-grid' role='group' aria-label='群聊主题'>";
         for (n, (name, subtitle, _)) in THEMES.iter().enumerate() {
             write!(html,"<button type='button' data-act='theme-{n}' aria-pressed='{}'>{}<span><b>{name}</b><small>{subtitle}</small></span></button>",n==g.theme,drawing(n)).unwrap();
         }
@@ -64,7 +68,7 @@ impl Desk {
             .unwrap()
         }
         write!(html,"<label>人数上限<input id='group-limit' aria-label='人数上限' inputmode='numeric' type='number' min='2' max='12' step='1' value='{}'> 人</label></div>",g.limit).unwrap();
-        html += "<small class='group-tip'>支持 2～12 人，包含你自己。创建后可以调整。</small>";
+        html += "<small class='group-tip'>支持 2～12 人，包含你自己。<span class='local-invite-options'>本机群创建后可以调整。</span></small>";
         if !edit {
             html += "<div class='group-expiry'><b>自动归档</b>";
             for (day, cmd, label) in [
@@ -81,6 +85,7 @@ impl Desk {
             }
             html += "</div>"
         }
+        html += "<div class='local-invite-options'>";
         write!(html,"<button type='button' data-act='invite-list' aria-expanded='{}' class='invite-toggle'>{} 邀请已有联系人（可选）</button>",self.plan.expanded,if self.plan.expanded{"▾"}else{"▸"}).unwrap();
         html += "<small class='group-tip'>对方接受后才会加入。也可以先建群，稍后再邀请。</small>";
         if self.plan.expanded {
@@ -112,6 +117,11 @@ impl Desk {
             }
             html += "</div>"
         }
+        html += "</div>";
+        if !edit {
+            html+="<div class='shared-create-only'><p>使用自托管服务。本机联系人和历史消息不会上传。建好后可以发群号或邀请二维码。</p></div>";
+        }
+        html += "</div>";
         let status = if edit {
             format!(
                 "已有 {} 人 · 预留 {} 个邀请名额",
@@ -121,7 +131,17 @@ impl Desk {
         } else {
             format!("已选 {} 位联系人", g.pending.len())
         };
-        write!(html,"</div><div class='group-submit'><small>{}号 · {status}</small>{}</div></section></div>",self.space(),red("create",if edit{"保存设置"}else{"创建群聊"})).unwrap();
+        html += "<div class='group-submit'>";
+        if !edit {
+            html+="<button class='shared-create-only red' data-group='create' type='button'>创建共享群聊</button>"
+        }
+        write!(
+            html,
+            "<small>{}号 · {status}</small>{}</div></section></div>",
+            self.space(),
+            red("create", if edit { "保存设置" } else { "创建群聊" })
+        )
+        .unwrap();
         html
     }
     pub(super) fn group_controls(&self, id: usize) -> String {
@@ -152,4 +172,13 @@ impl Desk {
         }
         html + "</div>"
     }
+}
+
+#[no_mangle]
+pub extern "C" fn group_icon(theme: u32) -> *const u8 {
+    VIEW.with(|v| {
+        let mut v = v.borrow_mut();
+        v.output = drawing(theme as usize);
+        v.output.as_ptr()
+    })
 }

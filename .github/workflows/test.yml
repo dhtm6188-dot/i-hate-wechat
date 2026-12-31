@@ -12,6 +12,7 @@ jobs:
       - run: rustup target add wasm32-unknown-unknown
       - run: cargo test --locked --offline
       - run: cargo run --locked --offline --bin package
+      - run: cargo test --locked --manifest-path server/Cargo.toml
       - name: Check both entry points, product screenshots and all twenty scenes
         run: |
           python3 - <<'PY'
@@ -31,6 +32,7 @@ jobs:
           previews = re.findall(r'docs/client/[a-z-]+\.png', readme)
           assert {"docs/client/desktop.png", "docs/client/square.png", "docs/client/api.png",
                   "docs/client/assistant-group.png", "docs/client/assistant-draft.png",
+                  "docs/client/invite-qr.png", "docs/client/join-preview.png", "docs/client/join-number.png",
                   "docs/client/group-create.png", "docs/client/group-details.png",
                   "docs/client/find-user.png", "docs/client/square-mobile.png"} <= set(previews)
           for image in images + previews:

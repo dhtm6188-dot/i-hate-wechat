@@ -148,7 +148,11 @@ impl Desk {
         ] {
             s += &button(cmd, label, if tab == self.tab { "on" } else { "" })
         }
-        s += "</div><div class='threads'>";
+        s += "</div>";
+        if self.tab == Tab::Groups {
+            s+="<div class='join-entry'><button data-group='lookup'>＋ 加入群聊</button><button data-group='list' class='hosted-only'>我的共享群</button></div><div id='shared-rooms'></div>";
+        }
+        s += "<div class='threads'>";
         if self.tab == Tab::Inbox {
             s += "<p class='box-title'>初次来信与群邀请</p>"
         }
@@ -311,7 +315,7 @@ impl Desk {
         }
         s += "</div></div>";
         if r.invited {
-            s+=&format!("<div class='sealed'>{}<h2>陈一邀请你加入{}</h2><p>周日下午见面 · 已有 {} 人<br>加入前不会出现在成员列表里。</p>{}{}</div>",face(r),name(r),r.people,red("join","加入群聊"),btn("decline","忽略邀请"));
+            s+=&format!("<div class='sealed'>{}<h2>陈一邀请你加入{}</h2><p>周日下午见面 · 已有 {} 人<br>加入前不会出现在成员列表里。</p>{}{}</div>",face(r),name(r),r.people,format!("<button class='red' data-group='local-preview' data-number='{}'>查看成员再加入</button>",r.number),btn("decline","忽略邀请"));
             return s;
         }
         if r.sealed() {
@@ -356,6 +360,7 @@ impl Desk {
             })
         }
         if let Some(g) = self.managed.get(&i).filter(|_| !r.archived) {
+            write!(s,"<button class='local-code' data-group='local-card' data-number='{}'>本机群 · {}　查看二维码 ↗</button>",r.number,r.number).unwrap();
             if !g.pending.is_empty() {
                 s += &actions(
                     &format!("{} 人待接受邀请", g.pending.len()),
@@ -597,6 +602,7 @@ impl Desk {
                 body += &red("find", "按号码联系");
                 body += "<div class='options'>";
                 body += &action("new-group", "新建群聊");
+                body+="<button class='setting' data-group='lookup'>加入群聊<span>群号 / 扫码 ›</span></button>";
                 body += &action("new-card", "生成七天临时号");
                 body += "</div><h4>示例联系人</h4>";
                 for (i, r) in self.rooms.iter().enumerate().filter(|(_, r)| {
@@ -655,6 +661,9 @@ impl Desk {
                     let r = &self.rooms[i];
                     body += &link_profile(r, self.room_face(i));
                     body += &self.group_controls(i);
+                    if r.group() && !r.expired(self.now) {
+                        write!(body,"<button class='setting' data-group='local-card' data-number='{}'>群号与二维码<span>›</span></button>",r.number).unwrap();
+                    }
                     if r.group() {
                         body += &hint(if r.expires == 0 {
                             "长期群聊"
@@ -739,7 +748,7 @@ impl Desk {
                 "视频邀请"
             }
             Help => {
-                body+="<div class='guide'><b>用一段对话试试</b><p>给小满发消息，五秒内撤回。点输入框旁的时钟，可以回复后静音。陈一还有一条视频邀请。</p><b>再换个身份</b><p>在生活和工作之间切换，看看各自的草稿、初次来信、群聊和广场。在生活号点「＋」，选择阿简或输入名片上的六位用户号。</p><b>把时间调到深夜</b><p>点右上时钟，快进到 23:00。工作号默认预约到早上。试试到期的临时群和七天号码。</p><b>想要一点安静</b><p>点聊天标题设置免打扰。点盾牌暂时遮住整个应用。默认离线。启用个人 API 后，测试、提问和主动润色会联系你指定的服务。</p></div>";
+                body+="<div class='guide'><b>用一段对话试试</b><p>给小满发消息，五秒内撤回。点输入框旁的时钟，可以回复后静音。陈一还有一条视频邀请。</p><b>再换个身份</b><p>在生活和工作之间切换，看看各自的草稿、初次来信、群聊和广场。在生活号点「＋」，选择阿简或输入名片上的六位用户号。</p><b>把时间调到深夜</b><p>点右上时钟，快进到 23:00。工作号默认预约到早上。试试到期的临时群和七天号码。</p><b>想要一点安静</b><p>点聊天标题设置免打扰。点盾牌暂时遮住整个应用。本机群不跨设备。共享群通过自托管站点收发，个人 API 只在主动启用后使用。</p></div>";
                 body += &action("stories", "回看 20 个对比场景");
                 "使用指引"
             }

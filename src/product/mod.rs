@@ -2,6 +2,7 @@
 use super::*;
 mod assistant;
 mod groups;
+mod join;
 mod numbers;
 mod square;
 mod store;
@@ -586,6 +587,13 @@ impl Desk {
             return;
         }
         if self.showcase {
+            return;
+        }
+        if let Some(code) = cmd
+            .strip_prefix("accept-number-")
+            .filter(|n| numbers::valid(n))
+        {
+            self.accept_number(code, page);
             return;
         }
         if self.group_command(page, cmd) {
