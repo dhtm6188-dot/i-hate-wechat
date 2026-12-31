@@ -1,2 +1,15 @@
 /target/
 .DS_Store
+data/
+*.sqlite*
+*.key
+*.log
+__pycache__/
+.env*
+.venv/
+*.pem
+*.env
+*.tgz
+*.zip
+.private/
+backups/

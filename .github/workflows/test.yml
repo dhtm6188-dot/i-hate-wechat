@@ -1,0 +1,26 @@
+name: Rust offline prototype
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: rustup target add wasm32-unknown-unknown
+      - run: cargo test --locked --offline
+      - run: cargo run --locked --offline --bin package
+      - name: Check the portable file and the five README illustrations
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          page = Path("index.html").read_text()
+          assert "WebAssembly.instantiate" in page and "__WASM__" not in page
+          images = re.findall(r"!\[[^\]]*\]\((docs/scenes/\d+\.png)\)", Path("README.md").read_text())
+          assert images == [f"docs/scenes/{n}.png" for n in range(5)]
+          for image in images:
+              assert Path(image).read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
+          PY
