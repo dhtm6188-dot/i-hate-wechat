@@ -1,4 +1,4 @@
-name: Rust offline prototype
+name: Rust client and offline tour
 on: [push, pull_request]
 permissions:
   contents: read
@@ -12,7 +12,7 @@ jobs:
       - run: rustup target add wasm32-unknown-unknown
       - run: cargo test --locked --offline
       - run: cargo run --locked --offline --bin package
-      - name: Check the portable file and the twenty README illustrations
+      - name: Check both entry points, product screenshots and all twenty scenes
         run: |
           python3 - <<'PY'
           from pathlib import Path
@@ -27,6 +27,10 @@ jobs:
           form = Path(".github/ISSUE_TEMPLATE/moment-21.yml")
           assert form.is_file() and "第 21 个瞬间" in form.read_text()
           assert "template=moment-21.yml" in Path("README.md").read_text()
-          for image in images:
+          readme = Path("README.md").read_text()
+          previews = re.findall(r'docs/client/[a-z-]+\.png', readme)
+          assert {"docs/client/desktop.png", "docs/client/square.png", "docs/client/api.png",
+                  "docs/client/assistant-group.png", "docs/client/assistant-draft.png"} <= set(previews)
+          for image in images + previews:
               assert Path(image).read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
           PY

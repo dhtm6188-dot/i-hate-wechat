@@ -4,27 +4,76 @@
 
 看到朋友圈只剩一条横线，我想了半天，也没敢问她。后来我想，如果聊天名片上从来就没有朋友圈入口呢？
 
-我们把 20 个让人犯难的瞬间做成了可以操作的对照，也把改过的规则放进了同一个 **Rust + WebAssembly 本地聊天客户端**。现在可以在一次连续操作中，试试这些选择能不能让人轻松一点。
+我们把 20 个让人犯难的瞬间做成了可以亲手试的前后对比，又把这些改法放进了同一个 **Rust + WebAssembly 聊天客户端**。你可以在生活号里约朋友去看海，换到工作号预约明早的消息，再回来接着写那半句没发完的话。
 
-**[聊天广场和个人 API](docs/assistant.md) · [浏览 06–20](#更多瞬间) · [贡献第 21 个瞬间](https://github.com/dhtm6188-dot/i-hate-wechat/issues/new?template=moment-21.yml) · [看看其他人的提案](https://github.com/dhtm6188-dot/i-hate-wechat/issues)**
+**[下载完整版 ZIP](https://github.com/dhtm6188-dot/i-hate-wechat/archive/refs/heads/main.zip)** · [完整产品](#完整产品) · [聊天广场](#聊天广场) · [橘猫AI助手](#橘猫ai助手) · [20 个瞬间](#体验前后对比) · [贡献第 21 个瞬间](https://github.com/dhtm6188-dot/i-hate-wechat/issues/new?template=moment-21.yml)
 
-## 体验完整产品
+解压后双击 **`product.html`** 直接进入聊天，或打开 **`index.html`** 先看 20 个对比场景。无需安装 Rust、注册账号或启动服务器。
 
-解压后，双击根目录的 **product.html** 直接进入聊天。也可以打开 **index.html**，点顶部的「体验完整产品」。从聊天点左上角标志就能回到对比。两种入口都能离线打开。
+> **这是本机体验版。** 聊天和广场默认离线，消息、帖子和互动不会发到别人的设备。启用个人 API 后，橘猫AI助手可以向你指定的服务发出真实请求。
 
-![聊天列表、身份切换和小满的对话](docs/client/desktop.png)
+## 完整产品
 
-先给小满留半句草稿，再换工作号，用右上角时钟把时间调到 23:00。给周老师写一条消息，看看发送按钮怎么变。切回生活号，草稿还在。
+![桌面客户端，生活号和工作号可以切换，个人聊天和群聊分栏，右侧是小满的看海邀约](docs/client/desktop.png)
 
-[按 20 个瞬间逐个体验](docs/client.md)
+**花一分钟试试这三件事。**
 
-## 聊天广场和个人 API
+1. **只留一句话。** 在生活号点「＋」，输入示例聊天号 `2951`。不用加好友就能留言。换到「初次来信与群邀请」，试试先忽略再移回，阿哲的留言仍然封着。
+2. **把今晚留给自己。** 给小满写半句草稿，切到工作号。用右上角时钟快进到 23:00，给周老师写消息，发送键会变成「预约 09:00」。切回生活号，草稿还在。
+3. **按下发送也能反悔。** 普通消息有五秒撤销时间。想回一句就休息，可以点输入框旁的时钟，选「回复并静音一小时」。
 
-想约人周末散步，或打听附近哪家面好吃？点「广场」选话题，发个问题。点作者名片能查看帖子，想单独聊就留一句。生活号与工作号的关注、动态、收藏分开。
+<details>
+<summary>看手机版的聊天、初次来信和预约发送</summary>
 
-![聊天广场](docs/client/square.png)
+<p align="center">
+  <img src="docs/client/chat.png" width="30%" alt="和小满商量周末去看海">
+  <img src="docs/client/letter.png" width="30%" alt="工作号的来信要主动接收才能显示正文">
+  <img src="docs/client/scheduled.png" width="30%" alt="预约明早九点送出，也可以取消">
+</p>
 
-到「我的 → 橘猫AI助手」接入自己的兼容接口。普通聊天仍在本机，只有主动配置的 AI 请求会发给所选服务。可以在群里 @橘猫AI助手，也可以只把当前发帖草稿交给它润色。[接入说明与隐私边界](docs/assistant.md)
+</details>
+
+[查看 20 项改进在完整产品里的位置](docs/client.md) · [查看离线验收步骤](docs/check.md)
+
+## 聊天广场
+
+周末想找人散步，或打听附近哪家面好吃？在广场搜「散步」「面馆」或作者昵称，也可以从「日常闲聊、生活求助、兴趣同好、吃喝玩乐、找搭子、其他」六个话题开始逛。
+
+![聊天广场，支持按关键词、话题和作者筛选，切换关注、收藏和我的帖子](docs/client/square.png)
+
+- **发个问题。** 点「＋ 发布内容」，选「分享日常」或「问个问题」。话题可多选，还能附一张图片或一份 PDF、TXT 文件。
+- **聊得来，再私聊。** 点正文参加讨论，点头像看名片、关注作者或私下留言。生活号和工作号的广场、关注和收藏彼此独立。
+- **逛完就到底。** 按发布时间或最近回复查看，不设热榜、公开点赞名单和在线名单，也不推送广场内容。
+
+<details>
+<summary>看发帖选题和作者名片</summary>
+
+<p align="center">
+  <img src="docs/client/composer.png" width="37%" alt="发布面馆求助，选择生活求助和吃喝玩乐两个话题">
+  <img src="docs/client/contact.png" width="37%" alt="从作者名片进入会话或关注作者">
+</p>
+
+</details>
+
+## 橘猫AI助手
+
+默认使用本地预写示例。想让橘猫回答自己的问题，可以给生活号和工作号分别接入兼容 **Chat Completions** 的 API，选择活泼、严谨或温柔的回复风格。
+
+<p align="center">
+  <img src="docs/client/api.png" width="30%" alt="个人 API 设置，填写接口地址、模型名称、API Key 并选择风格">
+  <img src="docs/client/assistant-group.png" width="30%" alt="群里提问，橘猫AI助手在原会话回复">
+  <img src="docs/client/assistant-draft.png" width="30%" alt="广场润色预览，可保留原文或采用结果">
+</p>
+
+*从左到右是接口设置、群聊提问和发帖润色。后两张图的回复来自本机模拟接口。*
+
+1. **接入。** 打开「我的 → 橘猫AI助手 · 接入个人 API」，填写接口地址、模型 ID 和 API Key。先点「测试连接」，成功后点「启用 API」。
+2. **提问。** 在橘猫的单聊里直接问，或在群里输入 `@橘猫AI助手 等日落时，三个人能玩什么？`。群聊只发送提及后的问题和风格指令，不附带其他聊天记录。
+3. **润色。** 发帖时点「橘猫AI助手润色」，先确认要发送的正文，再决定是否采用回复。不会上传附件，也不会自动发布。
+
+**密钥只在当前页面使用，刷新后需重新接入。** 浏览器直接访问所选服务，接口需允许跨域请求。测试、提问和润色可能计费。开启本机保存后，问题和回复可能随聊天记录明文保存在浏览器里。
+
+[查看接入说明、本机模型用法和常见连接问题](docs/assistant.md)
 
 ## 体验前后对比
 
@@ -230,21 +279,15 @@
 
 Issue 是公开的，请用化名和改写过的对话，不要贴真实聊天截图、号码、单位或密钥。也欢迎用 Pull Request 提交一组对比界面，说明改了哪条规则、怎样体验，以及它可能给别人带来什么新问题。
 
-## 还能试什么？
-
-- 在「聊天」里给小满写半句草稿，再切到工作号。私聊、群聊、广场和草稿都按场景分开。
-- 在生活号的广场找到阿南，给他留一句话。发完第一条，输入框就收起来了。
-- 找「橘猫AI助手」换一种语气，在群里输入「@橘猫AI助手」。默认使用本地预写示例，开启个人 API 后可向指定模型提问。
-
 ## 原型边界
 
 人物、对话和新闻标题均为虚构。横线那一幕写的是看到空白时的猜测，不能据此判断他人的隐私设置。所有示例都打包在本地文件里，包括未展开的留言。请勿输入敏感信息。
 
-当前版本没有真实账户、跨设备通信、远程广场或消息投递。个人 API 由你选择启用，测试、提问和润色可能计费。默认刷新会清空本页体验。「我的」可选开启浏览器明文存档，请只使用虚构内容。预约、到期和静音按离线时钟运行，可主动快进，不会启动后台服务。投稿链接由你主动点击后才打开 GitHub。[旧版 Python 联网实验](https://github.com/dhtm6188-dot/i-hate-wechat/tree/legacy/python-chat)保留在独立分支，和这个离线原型分开。
+当前版本没有真实账户、跨设备通信、远程广场或消息投递。默认刷新会清空本页体验。预约、到期和静音按离线时钟运行，可主动快进，不会启动后台服务。投稿链接由你主动点击后才打开 GitHub。[旧版 Python 联网实验](https://github.com/dhtm6188-dot/i-hate-wechat/tree/legacy/python-chat)保留在独立分支，和这个离线原型分开。
 
 ## 本地开发
 
-只体验原型可以直接打开根目录的 [index.html](index.html)。修改代码需要 Rust 工具链和 WebAssembly 标准库。没有第三方 Rust 依赖，也不需要 npm。
+体验产品可直接打开根目录的 [product.html](product.html)，对比场景从 [index.html](index.html) 进入。修改代码需要 Rust 工具链和 WebAssembly 标准库。没有第三方 Rust 依赖，也不需要 npm。
 
 ```sh
 rustup target add wasm32-unknown-unknown
@@ -257,6 +300,8 @@ cargo run --locked --offline --bin package
 - [src/stories/rules.rs](src/stories/rules.rs) 同时生成界面选项与红绿差异，保持两者一致。
 - [src/lib.rs](src/lib.rs) 连接各页面和 WebAssembly 接口。
 - [src/product](src/product) 管理完整产品的身份、会话、收件箱、定时操作、动态和可选本机存档。
+- [广场逻辑](src/product/square.rs) 和 [广场界面](src/product/view/forum.rs) 处理话题、名片、发帖和讨论。
+- [橘猫的请求路由](src/product/assistant.rs) 和 [浏览器接口](ui/assistant.js) 处理提问范围、风格、接口配置和回复。
 - [ui](ui) 提供界面、样式和连接浏览器与 WebAssembly 的 JavaScript。
 - [package.rs](package.rs) 编译 Rust，把界面、图片和 WebAssembly 打包进单个 HTML 文件。修改后请重新生成根目录的 `index.html` 和 `product.html`，并按[离线验收清单](docs/check.md)检查。
 
