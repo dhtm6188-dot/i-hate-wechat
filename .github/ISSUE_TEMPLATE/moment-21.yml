@@ -1,11 +1,11 @@
-name: 贡献第六个瞬间
+name: 贡献第 21 个瞬间
 description: 讲一次聊天时的为难。一个真实感受就够了，不需要代码。
-title: "第六个瞬间 · "
+title: "第 21 个瞬间 · "
 body:
   - type: markdown
     attributes:
       value: |
-        可以从[候选瞬间](https://github.com/dhtm6188-dot/i-hate-wechat/blob/main/docs/next-moments.md)里选一个，在标题里写上编号，也可以讲一个全新的故事。
+        哪个瞬间还没被写进这 [20 幕](https://github.com/dhtm6188-dot/i-hate-wechat#readme)？欢迎从你犹豫的那一秒开始讲。
 
         这里是公开讨论区，请使用化名、改写对话，省略真实单位和联系方式。不要上传聊天截图、个人资料、口令或密钥。
   - type: textarea
@@ -13,14 +13,14 @@ body:
     attributes:
       label: 当时发生了什么？
       description: 可以从你正准备点的那个按钮、看到的一句话写起。
-      placeholder: 我在群里回了个笑脸，手机马上弹出一条私信……
+      placeholder: 我想把餐厅地址转给朋友，勾选几条记录后才发现……
     validations:
       required: true
   - type: textarea
     id: pressure
     attributes:
       label: 哪一点让你为难？
-      placeholder: 我有力气接个玩笑，但还没想好怎么认真回复那条长消息。
+      placeholder: 我只想分享地址，不想连朋友之前发的照片也一起转出去。
     validations:
       required: true
   - type: textarea

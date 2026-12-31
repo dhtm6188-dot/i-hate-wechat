@@ -35,6 +35,7 @@ fn main() -> std::io::Result<()> {
     let mut html = fs::read_to_string("ui/index.html")?
         .replace("/*CSS*/", &fs::read_to_string("ui/style.css")?)
         .replace("/*SCENES*/", &fs::read_to_string("ui/scenes.css")?)
+        .replace("/*TOUR*/", &fs::read_to_string("ui/tour.css")?)
         .replace("/*JS*/", &fs::read_to_string("ui/bridge.js")?);
     for (tag, file) in [
         ("__LOGO__", "assets/logo.svg"),

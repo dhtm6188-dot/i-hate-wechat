@@ -1,5 +1,8 @@
 //! Five small, interactive alternatives to familiar social pressures.
 use super::*;
+mod extra;
+mod rules;
+use rules::{Footer, AFTER, BEFORE, DIFF};
 
 struct Scene {
     tab: &'static str,
@@ -10,7 +13,7 @@ struct Scene {
     before: &'static str,
     after: &'static str,
 }
-const CASES: [Scene; 5] = [
+const CASES: [Scene; 20] = [
     Scene {
         tab: "一条横线",
         title: "就一条横线，",
@@ -60,6 +63,21 @@ const CASES: [Scene; 5] = [
         before: "一眼就被标题拽走了",
         after: "朋友的问题留在最前面",
     },
+    Scene { tab:"动态与私信",title:"有空发动态，",turn:"就得回你吗？",thought:"发一张晚霞只要三秒。认真回完那一大段话，我需要一个晚上。",rule:"发布前选这条动态属于哪个身份。工作和生活各有自己的广场，不汇总最近活动。同圈的人仍能看见。",before:"一张照片，成了在线证明",after:"先选这张照片给谁看" },
+    Scene { tab:"撤回消息",title:"才改一个字，",turn:"惹来三句追问。",thought:"本来只是把「七点」写成了「七天」。撤回之后，大家反而更想知道我发过什么。",rule:"发送前留五秒。你可以撤销并改写草稿，也能立即送出。已经送达的消息不会被悄悄抹去。",before:"错字没了，疑问留下了",after:"消息离开前还能改主意" },
+    Scene { tab:"「在吗」",title:"「在吗？」",turn:"我该不该在？",thought:"回了「在」，好像就答应了一个还不知道是什么的请求。我只是想先听听你要说什么。",rule:"第一次联系时，给发件人一个写明来意的提示。可以用示例，也可以只打个招呼。",before:"还没开口，就得先答应有空",after:"先说来意，双方都好安排" },
+    Scene { tab:"视频通话",title:"我说能聊，",turn:"没说能开视频。",thought:"我在挤地铁，一通视频打了过来。按掉怕显得不耐烦，接起来又不知道镜头该往哪儿放。",rule:"视频先发一张静默邀请。等对方愿意再接通，也可以先用文字聊。演示不会打开摄像头。",before:"一响铃，就得马上做决定",after:"先问一句，方便吗" },
+    Scene { tab:"收到刷屏",title:"八十三条收到，",turn:"通知去哪了？",thought:"在群里往上翻了好久，看到所有人都能来。只有我还不知道，明天到底在哪儿集合。",rule:"把确认放回原通知下面。自愿点一下，可以取消，不向群里公布谁还没确认。",before:"重要的那句话被挤走了",after:"回应留在原消息里" },
+    Scene { tab:"深夜工作",title:"凌晨一点，",turn:"明早再发吧。",thought:"深夜突然想起一件工作上的事。马上发怕把人吵醒，等睡一觉我自己又忘了。",rule:"工作号深夜默认预约到下个工作时段。标清时间，送出前可以取消，真有急事也能改成立即发送。",before:"发件人的深夜，变成两个人的深夜",after:"把想到和送达分开" },
+    Scene { tab:"临时群",title:"散会两年了，",turn:"我还在群里。",thought:"当初为了找会场临时拉的群，最近又开始发优惠券了。点退出之前，我还在想谁会注意到。",rule:"建临时群时约好结束日。到期自动移到归档，不用一个个退群。旧资料仍然可以翻看。",before:"活动有终点，群却没有",after:"让临时的群自然结束" },
+    Scene { tab:"入群邀请",title:"都欢迎我了，",turn:"我答应了吗？",thought:"刚打开手机，发现自己已经在相亲群里。群主还热情地介绍了我。我连拒绝的机会都错过了。",rule:"邀请先私下送达。看清群名、用途和人数再决定。只有点加入才出现在成员列表，忽略也不发群通知。",before:"被欢迎的时候已经进了群",after:"先决定要不要来" },
+    Scene { tab:"点错会话",title:"明明点了小满，",turn:"怎么是工作群？",thought:"正要点第一行，新消息让列表跳了一下。「想你了」三个字，差点发给一百二十八个人。",rule:"按下时记住会话，抬手时即使列表重排也打开原来的人。进入群聊时，输入框旁标明群名和人数。",before:"抬手时，第一行换了人",after:"列表能动，目标不变" },
+    Scene { tab:"临时号码",title:"只买了张桌子，",turn:"要联系一辈子？",thought:"送货师傅要个联系方式，好在楼下碰头。事情十分钟就办完了，号码却一直留着。",rule:"给这件事一个七天有效的临时号。双方都看得到期限。到期就停止新联系，售后仍可走订单。",before:"一次送货，留下长期联系",after:"给联系方式约个到期日" },
+    Scene { tab:"免打扰",title:"已经免打扰，",turn:"红点还追着我。",thought:"声音确实没了，列表顶上的数字还在涨。睡前我又打开那个群，只为了消掉一个红点。",rule:"静音时可以一起隐藏未读数。消息仍然留在群里，想看的时候再主动展开。",before:"安静下来的是铃声",after:"不必为了消红点而点开" },
+    Scene { tab:"回复压力",title:"我只想回一句，",turn:"不想聊一晚上。",thought:"「地址收到了。」四个字已经打好。我盯着发送键，怕这一按就要陪聊到睡前。",rule:"回复时可以顺手把这段会话静音一小时。只有自己看得见，随时能恢复，不替你向对方解释。",before:"回了一句，就得一直守着",after:"一句话也能是完整的交流" },
+    Scene { tab:"点赞名单",title:"你给他点赞了，",turn:"怎么没给我？",thought:"我明明只是喜欢那张照片。后来每划过一条动态，都要想一下谁和谁是共同好友。",rule:"点赞作为私下回应，只给作者看。不公开名单，也不挂一个可供比较的总数。",before:"一次喜欢，变成一份名单",after:"把喜欢只说给作者听" },
+    Scene { tab:"头像自由",title:"换个头像，",turn:"还要想想领导。",thought:"我很喜欢那张戴着夸张墨镜的旅行照。可明早九点，我就得顶着这张脸进项目群。",rule:"生活号和工作号各用自己的头像和昵称。换之前标明影响哪个身份，另一边保持原样。",before:"一个头像应付所有场合",after:"工作照和度假照都能留下" },
+    Scene { tab:"屏幕共享",title:"共享的是屏幕，",turn:"还有我的私信？",thought:"我正在投影汇报，家人的一句私事突然弹到了右上角。关掉通知的那一秒，全场都看完了。",rule:"演示模式隐藏本应用的通知正文、头像和会话预览，结束后再恢复。其他应用的通知仍由系统管理。",before:"一条私信，整个会议室都看见",after:"投影上只留下汇报内容" },
 ];
 #[derive(Default)]
 pub(super) struct Show {
@@ -69,6 +87,7 @@ pub(super) struct Show {
     paused: bool,
     received: Option<Letter>,
     board: bool,
+    extra: extra::Experiments,
 }
 impl Model {
     pub(super) fn scene_action(&mut self, cmd: &str, text: &str) {
@@ -84,6 +103,14 @@ impl Model {
                 .and_then(|s| s.parse::<usize>().ok())
                 .filter(|i| *i < CASES.len()),
         };
+        if show.index >= 5 {
+            show.extra.update(
+                show.index + 1,
+                cmd,
+                text,
+                to.is_some() || matches!(cmd, "home" | "plaza" | "chat" | "before"),
+            );
+        }
         if let Some(i) = to {
             show.index = i;
             show.revised = false;
@@ -125,24 +152,50 @@ impl Model {
     pub(super) fn scenes(&self) -> String {
         let n = self.story.index;
         let c = &CASES[n];
-        let mut html = String::from("<div class='scene-tabs' role='group' aria-label='选择场景'>");
-        for (i, s) in CASES.iter().enumerate() {
+        let mut html = String::from(
+            "<div class='tourbar'><div class='scene-tabs' role='group' aria-label='本组场景'>",
+        );
+        let group = n / 5 * 5;
+        for (i, s) in CASES.iter().enumerate().skip(group).take(5) {
             write!(
                 html,
-                "<button data-act='scene-{i}' aria-pressed='{}'><span>0{}</span>{}</button>",
+                "<button data-act='scene-{i}' aria-pressed='{}'><span>{:02}</span><b>{}</b></button>",
                 i == n,
                 i + 1,
                 s.tab
             )
             .unwrap();
         }
+        html += "</div><label class='directory'>全部 20 幕 ⌄<select aria-label='跳到任一场景'>";
+        for (i, s) in CASES.iter().enumerate() {
+            write!(
+                html,
+                "<option value='scene-{i}' {}>{:02}　{}</option>",
+                if i == n { "selected" } else { "" },
+                i + 1,
+                s.tab
+            )
+            .unwrap();
+        }
+        html += "</select></label></div>";
         let side = if self.story.revised { " revised" } else { "" };
-        let next = if n == 4 {
+        let next = if n + 1 == CASES.len() {
             "回到第一个"
         } else {
             "下一个瞬间"
         };
-        write!(html,"</div><section class='gallery{side}'><div class='story'><div class='kicker'>0{} <span>/ 05</span></div><h1>{}<br><em>{}</em></h1><p class='thought'>{}</p><div class='change'><h3>我们想这样改</h3><p>{}</p></div></div>",n+1,c.title,c.turn,c.thought,c.rule).unwrap();
+        write!(html,"<section class='gallery{side}'><div class='story'><div class='kicker'>{:02} <span>/ 20</span></div><h1>{}<br><em>{}</em></h1><p class='thought'>{}</p><div class='change'><h3>我们想这样改</h3><p>{}</p></div>",n+1,c.title,c.turn,c.thought,c.rule).unwrap();
+        let (removed, added) = DIFF[n];
+        write!(html,"<div class='patch' aria-label='Rust 原型规则对比'><div><b>Rust · 规则对比</b><span>情境建模，非微信源码</span></div><code class='removed'>− {}</code><code class='added'>+ {}</code>",esc(removed),esc(added)).unwrap();
+        if n == 0 {
+            let css = include_str!("../ui/scenes.css")
+                .lines()
+                .filter(|l| l.starts_with(".lonely-line"))
+                .collect::<Vec<_>>()
+                .join("\n");
+            write!(html,"<details><summary>这条横线怎么画？</summary><small>红色是原型中画线的 HTML 和 CSS。绿色是同一位置的联系按钮。</small><code class='removed'>{}\n{}</code><code class='added'>{}</code></details>",esc(LINE),esc(&css),esc(&contact_button())).unwrap();
+        }
+        html += "</div></div>";
         write!(html,"<div class='scene-steps'><button data-act='prev-scene' aria-label='上一个瞬间'>←</button><button data-act='next-scene'>{next} <span>→</span></button></div>").unwrap();
         html += "<div class='compare' role='group' aria-label='切换前后对比'>";
         write!(html,"<button data-act='before' aria-pressed='{}'>熟悉的场景</button><button data-act='after' aria-pressed='{}'>我们的改法</button></div>",!self.story.revised,self.story.revised).unwrap();
@@ -154,16 +207,18 @@ impl Model {
             };
             write!(html,"<section class='sample {class}'><h2>{label}</h2><div class='phone scene{n}'><div class='sbar' aria-hidden='true'><b>9:41</b><i></i><svg width='49' height='12' viewBox='0 0 49 12'><path d='M1 10V8h2v2zm4 0V6h2v4zm4 0V4h2v6zm4 0V2h2v8zm4-6Q23-2 29 4l-2 2q-4-4-8 0zm3 3q3-3 6 0l-3 3zM32 2h14v8H32zm15 2h1v4h-1z' fill='currentColor'/></svg></div>{}<div class='indicator'></div></div><p class='caption'>{caption}</p></section>",self.phone(old)).unwrap();
         }
-        html += "</section>";
+        html += "</section><aside class='invite'><div><b>第 21 个瞬间，留给你。</b><p>哪一次，你明明只想说句话，却在屏幕前犹豫了很久？</p></div><a target='_blank' rel='noopener noreferrer' href='https://github.com/dhtm6188-dot/i-hate-wechat/issues/new?template=moment-21.yml'>去 GitHub 投稿 ↗</a></aside>";
         html
     }
     fn phone(&self, old: bool) -> String {
+        let r = if old { &BEFORE } else { &AFTER };
         match self.story.index {
-            0 => profile(old),
-            1 => self.typing(old),
-            2 => self.intro(old),
-            3 => self.tidy(old),
-            _ => self.feed(old),
+            0 => profile(r.profile_footer == Footer::TimelineLine),
+            1 => self.typing(r.show_typing),
+            2 => self.intro(r.require_friendship),
+            3 => self.tidy(r.delete_contact),
+            4 => self.feed(r.show_subscriptions),
+            n => self.story.extra.render(n + 1, r),
         }
     }
     fn typing(&self, old: bool) -> String {
@@ -291,6 +346,10 @@ fn line(id: usize, msg: &str, mine: bool) -> String {
         avatar(id)
     )
 }
+const LINE: &str = "<div class='lonely-line' aria-label='动态列表里只有一条横线'></div>";
+fn contact_button() -> String {
+    button("personal", "发消息", "mini")
+}
 fn profile(old: bool) -> String {
     let mut s = String::from("<div class='landscape'>");
     // Keep gradient references local to each illustration, even when the other one is hidden.
@@ -307,10 +366,10 @@ fn profile(old: bool) -> String {
     s += &avatar(0);
     s += "</div>";
     if old {
-        s += "<div class='lonely-line' aria-label='动态列表里只有一条横线'></div>"
+        s += LINE
     } else {
         s += "<div class='profile-meta'>聊天号　6028</div><div class='p-actions'>";
-        s += &button("personal", "发消息", "mini");
+        s += &contact_button();
         s += "</div>"
     }
     s
@@ -322,6 +381,7 @@ mod tests {
     #[test]
     fn complete_tour_returns_to_profile() {
         let mut m = Model::default();
+        assert_eq!(CASES.len(), DIFF.len());
         for c in &CASES {
             let html = m.render();
             assert!(html.contains(c.title));
@@ -331,7 +391,7 @@ mod tests {
         }
         assert_eq!(m.story.index, 0);
         m.apply("prev-scene", "");
-        assert_eq!(m.story.index, 4);
+        assert_eq!(m.story.index, CASES.len() - 1);
     }
     #[test]
     fn hidden_until_consent() {

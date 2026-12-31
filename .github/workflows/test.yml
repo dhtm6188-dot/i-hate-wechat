@@ -12,7 +12,7 @@ jobs:
       - run: rustup target add wasm32-unknown-unknown
       - run: cargo test --locked --offline
       - run: cargo run --locked --offline --bin package
-      - name: Check the portable file and the five README illustrations
+      - name: Check the portable file and the twenty README illustrations
         run: |
           python3 - <<'PY'
           from pathlib import Path
@@ -20,7 +20,10 @@ jobs:
           page = Path("index.html").read_text()
           assert "WebAssembly.instantiate" in page and "__WASM__" not in page
           images = re.findall(r"!\[[^\]]*\]\((docs/scenes/\d+\.png)\)", Path("README.md").read_text())
-          assert images == [f"docs/scenes/{n}.png" for n in range(5)]
+          assert images == [f"docs/scenes/{n}.png" for n in range(20)]
+          form = Path(".github/ISSUE_TEMPLATE/moment-21.yml")
+          assert form.is_file() and "第 21 个瞬间" in form.read_text()
+          assert "template=moment-21.yml" in Path("README.md").read_text()
           for image in images:
               assert Path(image).read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
           PY
