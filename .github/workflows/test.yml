@@ -29,6 +29,9 @@ jobs:
           assert form.is_file() and "第 21 个瞬间" in form.read_text()
           assert "template=moment-21.yml" in Path("README.md").read_text()
           readme = Path("README.md").read_text()
+          assert readme.index("## 微信为什么让我这么累？") < readme.index("## 体验前后对比") < readme.index("## 从这些问题出发") < readme.index("## 完整产品")
+          links = re.findall(r'data-act="scene-(\d+)"', page.split('<div class="problem-index">', 1)[1].split('<div class="why-next">', 1)[0])
+          assert sorted(map(int, links)) == list(range(20))
           previews = re.findall(r'docs/client/[a-z-]+\.png', readme)
           assert {"docs/client/desktop.png", "docs/client/square.png", "docs/client/api.png",
                   "docs/client/assistant-group.png", "docs/client/assistant-draft.png",

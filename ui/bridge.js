@@ -119,6 +119,7 @@ async function start(){
     stage.hidden=page===0;
     document.body.classList.toggle('chat',page===1);
     document.body.classList.toggle('stories',page===3);
+    document.body.classList.toggle('why',page===0);
     const menu=['home','chat','plaza','stories'][page];
     document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',menu===b.dataset.act?'page':'false'));
     const tab=$('.scene-tabs [aria-pressed=true]');
@@ -220,7 +221,7 @@ async function start(){
     }
   });
   startProduct();
-  dispatch((document.documentElement.hasAttribute('data-product')||location.hash==='#product'||location.pathname.endsWith('/product.html'))?'product':'stories');
+  dispatch((document.documentElement.hasAttribute('data-product')||location.hash==='#product'||location.pathname.endsWith('/product.html'))?'product':location.hash==='#stories'?'stories':'home');
   groups.onLink();
 }
 start().catch(showError);

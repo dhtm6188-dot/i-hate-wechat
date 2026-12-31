@@ -71,7 +71,9 @@ impl Model {
             *self = Self::default();
             return;
         }
-        if self.page == Stories {
+        if self.page == Home && cmd.starts_with("scene-") {
+            self.open_story(cmd);
+        } else if self.page == Stories {
             self.scene_action(cmd, draft);
         }
         if matches!(self.page, Chats | Plaza | Me) {

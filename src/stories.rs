@@ -1,4 +1,4 @@
-//! Five small, interactive alternatives to familiar social pressures.
+//! Twenty everyday dilemmas and the changes they inspired.
 use super::*;
 mod extra;
 mod rules;
@@ -90,6 +90,12 @@ pub(super) struct Show {
     extra: extra::Experiments,
 }
 impl Model {
+    pub(super) fn open_story(&mut self, cmd: &str) {
+        // The home page has no composer. Its empty input must not overwrite a saved draft.
+        self.story.draft_open = false;
+        self.page = Stories;
+        self.scene_action(cmd, "");
+    }
     pub(super) fn scene_action(&mut self, cmd: &str, text: &str) {
         let show = &mut self.story;
         if show.index == 1 && show.draft_open {
@@ -384,6 +390,22 @@ fn profile(old: bool, number: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn overview_links_open_the_correct_scene_without_losing_drafts() {
+        let mut m = Model::default();
+        m.apply("home", "");
+        for i in 0..CASES.len() {
+            m.apply(&format!("scene-{i}"), "");
+            assert!(m.page == Stories);
+            assert_eq!(m.story.index, i);
+            m.apply("home", "");
+        }
+        m.apply("scene-1", "");
+        m.apply("edit-draft", "");
+        m.apply("home", "想好再说");
+        m.apply("scene-3", "");
+        assert_eq!(m.desk.rooms[0].draft, "想好再说");
+    }
     #[test]
     fn complete_tour_returns_to_profile() {
         let mut m = Model::default();
