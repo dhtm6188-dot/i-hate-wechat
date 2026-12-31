@@ -83,6 +83,7 @@ record!(Message:kind,body,at);
 record!(Pending:text,due,quiet,scheduled);
 record!(Post:work,author,text,liked,at,photo);
 record!(Identity:name,face,post);
+record!(GroupInfo:theme,limit,members,pending);
 record!(Reply:author,text,at);
 record!(Meta:topics,question,saved,replies,draft,file,data);
 impl Desk {
@@ -109,6 +110,14 @@ impl Desk {
         for i in 0..2 {
             self.board.writing[i].put(&mut s);
             self.board.bios[i].put(&mut s)
+        }
+        s.push_str("groups1:");
+        self.own_numbers[0].put(&mut s);
+        self.own_numbers[1].put(&mut s);
+        self.managed.len().put(&mut s);
+        for (id, data) in &self.managed {
+            id.put(&mut s);
+            data.put(&mut s);
         }
         s
     }
@@ -160,8 +169,7 @@ impl Desk {
                 d.board.writing[i] = Field::get(&mut s)?;
                 d.board.bios[i] = Field::get(&mut s)?
             }
-            if !s.is_empty()
-                || d.board.items.len() != d.posts.len()
+            if d.board.items.len() != d.posts.len()
                 || d.board
                     .items
                     .iter()
@@ -178,6 +186,58 @@ impl Desk {
                 }
             }
         }
+        if !s.is_empty() {
+            s = s.strip_prefix("groups1:")?;
+            d.own_numbers = [Field::get(&mut s)?, Field::get(&mut s)?];
+            let count = usize::get(&mut s)?;
+            if count > d.rooms.len() {
+                return None;
+            }
+            for _ in 0..count {
+                let id = usize::get(&mut s)?;
+                let group = d.rooms.get(id)?;
+                let data = GroupInfo::get(&mut s)?;
+                if id < 14 || !data.valid() || group.people != 1 + data.members.len() {
+                    return None;
+                }
+                let mut seen = std::collections::BTreeSet::new();
+                for &i in data.members.iter().chain(data.pending.iter()) {
+                    let r = d.rooms.get(i)?;
+                    if i == CAT
+                        || r.group()
+                        || r.work != group.work
+                        || r.expires > 0
+                        || r.outbound
+                        || r.request()
+                        || !r.started
+                        || !seen.insert(i)
+                    {
+                        return None;
+                    }
+                }
+                if d.managed.insert(id, data).is_some() {
+                    return None;
+                }
+            }
+            if !s.is_empty() {
+                return None;
+            }
+        } else {
+            // Earlier versions used a fixed three-person group with two sample contacts.
+            for (i, r) in d.rooms.iter().enumerate().skip(14) {
+                if r.group() && r.people == 3 {
+                    let members = if r.work { vec![5, 7] } else { vec![0, 1] };
+                    d.managed.insert(
+                        i,
+                        GroupInfo {
+                            members,
+                            ..Default::default()
+                        },
+                    );
+                }
+            }
+        }
+        d.assign_numbers();
         d.now = wall + d.offset;
         d.process();
         d.switch(Tab::Direct);

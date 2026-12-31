@@ -1,9 +1,12 @@
 //! One offline inbox, timeline and clock shared by every product surface.
 use super::*;
 mod assistant;
+mod groups;
+mod numbers;
 mod square;
 mod store;
 use assistant::*;
+use groups::{GroupInfo, GroupPlan};
 use square::*;
 #[cfg(test)]
 mod tests;
@@ -41,7 +44,7 @@ struct Pending {
 #[derive(Default, Clone)]
 pub(super) struct Room {
     name: String,
-    number: String,
+    pub(super) number: String,
     face: usize,
     work: bool,
     people: usize,
@@ -171,6 +174,9 @@ pub(super) struct Desk {
     pub(super) now: u64,
     feedback: String,
     contact_seq: usize,
+    pub(super) own_numbers: [String; 2],
+    plan: GroupPlan,
+    managed: BTreeMap<usize, GroupInfo>,
     temporary_days: u64,
     showcase: bool,
     save: bool,
@@ -199,15 +205,12 @@ impl Default for Desk {
             "送货师傅",
             "阿简",
         ];
-        let numbers = [
-            "6028", "7310", "", "8092", "", "1270", "", "9830", "2719", "", "", "4427", "", "2951",
-        ];
         let mut rooms: Vec<_> = names
             .iter()
             .enumerate()
             .map(|(i, n)| Room {
                 name: n.to_string(),
-                number: numbers[i].into(),
+
                 face: i,
                 work: matches!(i, 5..=7 | 10 | 11),
                 people: match i {
@@ -279,8 +282,11 @@ impl Default for Desk {
                 ..Default::default()
             })
         }
-        Self {
+        let mut desk = Self {
             rooms,
+            own_numbers: Default::default(),
+            plan: Default::default(),
+            managed: Default::default(),
             profiles: [
                 Identity {
                     name: "小溪".into(),
@@ -315,7 +321,9 @@ impl Default for Desk {
             lookup: String::new(),
             ranks: Default::default(),
             seq: 0,
-        }
+        };
+        desk.assign_numbers();
+        desk
     }
 }
 fn hm(t: u64) -> String {
@@ -336,11 +344,7 @@ impl Desk {
         }
     }
     fn my_number(&self) -> &str {
-        if self.work {
-            "8016"
-        } else {
-            "0635"
-        }
+        &self.own_numbers[self.work as usize]
     }
     fn night(&self) -> bool {
         self.work && !(9..21).contains(&(self.now / HOUR % 24))
@@ -551,7 +555,7 @@ impl Desk {
     }
     fn new_card(&mut self, page: &mut Page) {
         self.contact_seq += 1;
-        let number = format!("T{:05}", 6000 + self.contact_seq);
+        let number = self.new_number();
         self.rooms.push(Room {
             name: "送货师傅".to_string(),
             face: 12,
@@ -571,41 +575,6 @@ impl Desk {
         self.open(i);
         *page = Chats;
     }
-    fn group(&mut self, page: &mut Page) {
-        if self.lookup.trim().is_empty() {
-            self.feedback = "请先填写群名称。".into();
-            return;
-        }
-        let expires = if self.temporary_days == 0 {
-            0
-        } else {
-            self.now + self.temporary_days * DAY
-        };
-        let name = self.lookup.trim().to_owned();
-        self.rooms.push(Room {
-            name,
-            face: 4,
-            work: self.work,
-            started: true,
-            people: 3,
-            expires,
-            notice: "群已建立，欢迎大家。".into(),
-            ..Default::default()
-        });
-        let i = self.rooms.len() - 1;
-        self.rooms[i].push(
-            EVENT,
-            if self.work {
-                "林可、周老师已接受邀请 · 示例成员"
-            } else {
-                "小满、陈一已接受邀请 · 示例成员"
-            },
-            self.now,
-        );
-        self.bump(i);
-        self.open(i);
-        *page = Chats
-    }
     pub(super) fn act(&mut self, page: &mut Page, cmd: &str, _text: &str) {
         if cmd == "tick" {
             return;
@@ -617,6 +586,9 @@ impl Desk {
             return;
         }
         if self.showcase {
+            return;
+        }
+        if self.group_command(page, cmd) {
             return;
         }
         if (*page == Plaza || (*page == Me && matches!(cmd, "bio" | "save-bio")))
@@ -702,8 +674,14 @@ impl Desk {
             }
             "find" => {
                 let code = self.lookup.trim();
+                if !numbers::valid(code) {
+                    self.feedback = "请输入六位用户号。".into();
+                    return;
+                }
                 if let Some(i) = self.rooms.iter().position(|r| {
-                    !r.number.is_empty()
+                    !r.group()
+                        && !r.number.is_empty()
+                        && (r.started || r.outbound)
                         && r.work == self.work
                         && r.number.eq_ignore_ascii_case(code)
                         && !r.expired(self.now)
@@ -713,14 +691,6 @@ impl Desk {
                     self.feedback = "该身份下没有这个示例号码，试试下方联系人。".into()
                 }
             }
-            "new-group" => {
-                self.lookup.clear();
-                self.panel = NewGroup
-            }
-            "day" => self.temporary_days = 1,
-            "week" => self.temporary_days = 7,
-            "keep" => self.temporary_days = 0,
-            "create" => self.group(page),
             "new-card" => self.new_card(page),
             "edit" => {
                 self.editing = self.me().name.clone();

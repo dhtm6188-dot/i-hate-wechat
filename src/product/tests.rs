@@ -243,3 +243,102 @@ fn renamed_assistant_keeps_old_drafts_and_original_messages() {
         );
     }
 }
+
+#[test]
+fn all_numbers_are_six_digits_unique_and_stable() {
+    let mut m = start();
+    for _ in 0..30 {
+        m.apply("new-card", "")
+    }
+    run(&mut m, &["new-group", "keep"]);
+    m.apply("create", "旅行计划");
+    let mut seen = std::collections::HashSet::new();
+    for n in m.desk.own_numbers.iter().chain(
+        m.desk
+            .rooms
+            .iter()
+            .enumerate()
+            .filter(|(i, _)| *i != CAT)
+            .map(|(_, r)| &r.number),
+    ) {
+        assert!(numbers::valid(n));
+        assert!(seen.insert(n.clone()));
+    }
+    m.desk.save = true;
+    let restored = Desk::restore(&m.desk.snapshot(), START).unwrap();
+    assert_eq!(restored.own_numbers, m.desk.own_numbers);
+    for (a, b) in restored.rooms.iter().zip(&m.desk.rooms) {
+        assert_eq!(a.number, b.number)
+    }
+}
+#[test]
+fn old_ids_migrate_without_editing_real_messages() {
+    let mut m = start();
+    m.desk.save = true;
+    m.desk.rooms[0].number = "6028".into();
+    m.desk.rooms[0].push(MINE, "旧号码 6028", START);
+    m.desk.rooms[0].draft = "草稿".into();
+    let raw = m.desk.snapshot();
+    let old = raw
+        .strip_suffix("0:")
+        .unwrap()
+        .rsplit_once("groups1:")
+        .unwrap()
+        .0;
+    let d = Desk::restore(old, START).unwrap();
+    assert!(numbers::valid(&d.rooms[0].number));
+    assert_eq!(d.rooms[0].draft, "草稿");
+    assert_eq!(d.rooms[0].messages.last().unwrap().body, "旧号码 6028");
+}
+#[test]
+fn groups_reserve_places_without_forcing_people_to_join() {
+    let mut m = start();
+    run(
+        &mut m,
+        &[
+            "new-group",
+            "theme-2",
+            "keep",
+            "invite-0",
+            "invite-1",
+            "invite-5",
+            "invite-3",
+        ],
+    );
+    assert_eq!(m.desk.plan.data.pending, vec![0, 1]);
+    for invalid in [0, 1, 2, 13] {
+        m.desk.plan.data.limit = invalid;
+        m.apply("create", "周末照相馆");
+        assert_eq!(m.desk.panel, NewGroup);
+    }
+    m.desk.plan.data.limit = 3;
+    m.apply("create", "周末照相馆");
+    let i = m.desk.room.unwrap();
+    assert_eq!(m.desk.rooms[i].people, 1);
+    assert_eq!(m.desk.managed[&i].theme, 2);
+    run(&mut m, &["sample-join-0", "sample-join-0", "sample-join-5"]);
+    assert_eq!(m.desk.rooms[i].people, 2);
+    assert_eq!(m.desk.managed[&i].pending, vec![1]);
+    run(&mut m, &["manage-group", "limit-8"]);
+    m.apply("create", "周末照相馆");
+    m.desk.save = true;
+    let d = Desk::restore(&m.desk.snapshot(), START).unwrap();
+    assert_eq!(d.managed[&i].members, vec![0]);
+    assert_eq!(d.managed[&i].pending, vec![1]);
+    assert_eq!(d.managed[&i].limit, 8);
+    assert_eq!(d.rooms[i].people, 2);
+}
+#[test]
+fn group_created_alone_can_invite_later_until_expiry() {
+    let mut m = start();
+    run(&mut m, &["work", "groups", "new-group", "day"]);
+    m.apply("create", "新项目");
+    let i = m.desk.room.unwrap();
+    assert_eq!(m.desk.rooms[i].people, 1);
+    run(&mut m, &["manage-group", "invite-0", "invite-5"]);
+    m.apply("create", "新项目");
+    assert_eq!(m.desk.managed[&i].pending, vec![5]);
+    run(&mut m, &["tomorrow", "sample-join-5"]);
+    assert!(m.desk.rooms[i].archived);
+    assert_eq!(m.desk.rooms[i].people, 1);
+}

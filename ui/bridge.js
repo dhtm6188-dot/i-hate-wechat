@@ -5,7 +5,15 @@ const decode = new TextDecoder();
 function showError(){ $('#error').hidden = false }
 async function start(){
   const binary=Uint8Array.from(atob('__WASM__'), c=>c.charCodeAt(0));
-  const {instance}=await WebAssembly.instantiate(binary,{});
+  // Reuse the demo directory across reloads in one tab, without saving any messages.
+  const fresh=()=>crypto.getRandomValues(new Uint32Array(1))[0];
+  const directory=Array.from({length:16},fresh);
+  try{
+    const name='ihw-directory-v1', previous=JSON.parse(sessionStorage.getItem(name));
+    if(Array.isArray(previous)&&previous.length===16&&previous.every(Number.isInteger))directory.splice(0,16,...previous);
+    else sessionStorage.setItem(name,JSON.stringify(directory));
+  }catch{ /* Storage is optional. */ }
+  const {instance}=await WebAssembly.instantiate(binary,{env:{number_word:i=>directory[i]??fresh()}});
   const engine=instance.exports;
   let deadline=0, timer, saved=false, savingFailed=false, pressed=false, composing=false;
   const key='ihw-desk-v1';
@@ -68,6 +76,9 @@ async function start(){
     updateClock();
   },220);
   function dispatch(action){
+    const groupScroll=$('.group-fields')?.scrollTop;
+    const limit=$('#group-limit');
+    if(limit) engine.group_limit(Number.isInteger(limit.valueAsNumber)&&limit.valueAsNumber>=2&&limit.valueAsNumber<=12?limit.valueAsNumber:0);
     const last=field();
     const caret=last&&document.activeElement===last?[last.selectionStart,last.selectionEnd]:null;
     const scroll=$('.log')?.scrollTop;
@@ -89,7 +100,11 @@ async function start(){
       $('.appbar').inert=true;
       const behind=$('.shell')||$('.sheet-page');
       if(behind)behind.inert=true;
-      ($('.modal-card textarea')||$('.modal-card button'))?.focus({preventScroll:true});
+      if($('.group-fields')){
+        $('.group-fields').scrollTop=groupScroll||0;
+        const active=$('.group-form [data-act="'+action+'"]');
+        if(active)active.focus({preventScroll:true});
+      }else ($('.modal-card textarea')||$('.modal-card button'))?.focus({preventScroll:true});
     }
     if($('.sheet-page')&&pageTop!==undefined&&!['publish','work','life','plaza','me'].includes(action))$('.sheet-page').scrollTop=pageTop;
     if($('.threads')&&listTop!==undefined&&['tick','peek','mute','close','call','card','send-menu'].includes(action))$('.threads').scrollTop=listTop;
@@ -140,6 +155,10 @@ async function start(){
     if(e.target.matches('.directory select')) dispatch(e.target.value);
   });
   document.addEventListener('input',e=>{
+    if(e.target.id==='group-limit'){
+      document.querySelectorAll('.group-sizes button').forEach(b=>b.setAttribute('aria-pressed',Number(b.dataset.act.slice(6))===e.target.valueAsNumber?'true':'false'));
+    }
+    if(e.target.matches('.find-number'))e.target.value=e.target.value.replace(/[^0-9]/g,'');
     if(e.target.matches('.write-area textarea'))$('#characters').textContent=Array.from(e.target.value).length+' / 2000';
     if(e.target.matches('form textarea')) $('form .red').disabled=!e.target.value.trim();
     if(e.target.matches('.compose-post textarea')) $('[data-act="publish"]').disabled=!e.target.value.trim();
@@ -184,6 +203,7 @@ async function start(){
   document.addEventListener('keydown',e=>{
     if(apiPanel.open)return;
     if(e.key==='Enter'&&!e.isComposing&&e.target.matches('.board-search input')){e.preventDefault();dispatch('search');return}
+    if(e.target.id==='group-limit' && e.key==='Enter'){e.preventDefault(); e.target.blur(); return}
     if(e.key==='Escape'&&!dialog.open&&$('.modal-card')){dispatch('close');return}
     if(!e.isComposing && e.key==='Enter'&&!e.shiftKey&&e.target.matches('.modal-card:not(.forum-modal) textarea')){
       e.preventDefault();$('.modal-card .red')?.click();return;

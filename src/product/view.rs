@@ -1,5 +1,6 @@
 use super::*;
 mod forum;
+mod group;
 
 fn icon(name: &str) -> String {
     let d=match name{
@@ -61,17 +62,25 @@ fn scenery() -> String {
         include_str!("../../ui/lake.svg").trim()
     )
 }
-fn link_profile(r: &Room) -> String {
+fn link_profile(r: &Room, picture: String) -> String {
     format!(
         "<div class='idcard'>{}<div><b>{}</b><small>{}</small></div></div>",
-        face(r),
+        picture,
         name(r),
         if r.group() {
-            format!("群聊 · {} 人", r.people)
+            format!("群号 {} · {} 人", r.number, r.people)
         } else if r.number.is_empty() {
             "本地示例".into()
         } else {
-            format!("聊天号　{}", esc(&r.number))
+            format!(
+                "{} {}",
+                if r.expires > 0 {
+                    "临时号"
+                } else {
+                    "用户号"
+                },
+                esc(&r.number)
+            )
         }
     )
 }
@@ -131,7 +140,7 @@ impl Desk {
         )
     }
     fn chats(&self) -> String {
-        let mut s=format!("<div class='shell {}'><aside><div class='account'><button data-act='me'>{}<span><b>{}</b><small>{}号 · {}</small></span></button>{}</div><div class='side-top'><h2>聊天</h2>{}</div><div class='tabs'>",if self.detail{"detail"}else{""},avatar(self.me().face),esc(&self.me().name),self.space(),self.my_number(),self.toggle(),tool("new","new","新建会话"));
+        let mut s=format!("<div class='shell {}'><aside><div class='account'><button data-act='me'>{}<span><b>{}</b><small>{}号 · {}</small></span></button>{}</div><div class='side-top'><h2>聊天</h2>{}</div><div class='tabs'>",if self.detail{"detail"}else{""},avatar(self.me().face),esc(&self.me().name),self.space(),self.my_number(),self.toggle(),if self.tab==Tab::Groups{tool("new-group","new","新建群聊")}else{tool("new","new","新建会话")});
         for (tab, cmd, label) in [
             (Tab::Direct, "direct", "个人"),
             (Tab::Groups, "groups", "群聊"),
@@ -205,7 +214,7 @@ impl Desk {
             } else {
                 String::new()
             };
-            let title=format!("{}<span class='names'><strong>{}</strong><small>{sub}</small></span><span class='stamp'>{stamp}{mark}</span>",face(r),name(r));
+            let title=format!("{}<span class='names'><strong>{}</strong><small>{sub}</small></span><span class='stamp'>{stamp}{mark}</span>",self.room_face(i),name(r));
             s += &button(
                 &format!("open-{i}"),
                 &title,
@@ -276,6 +285,13 @@ impl Desk {
             "私人邀请".into()
         } else if r.request() {
             "初次来信".into()
+        } else if let Some(g) = self.managed.get(&i) {
+            format!(
+                "{} · {}/{} 人",
+                groups::THEMES[g.theme].0,
+                r.people,
+                g.limit
+            )
         } else if r.group() {
             format!("群聊 · {} 人", r.people)
         } else if r.expires > 0 {
@@ -283,7 +299,7 @@ impl Desk {
         } else {
             "个人聊天".into()
         };
-        let mut s=format!("<div class='top'>{}{}<button class='title-btn' data-act='card'><b>{}</b><small>{} · {context}</small></button><div class='row-tools'>",button("back",&icon("arrow"),"back"),face(r),name(r),self.space());
+        let mut s=format!("<div class='top'>{}{}<button class='title-btn' data-act='card'><b>{}</b><small>{} · {context}</small></button><div class='row-tools'>",button("back",&icon("arrow"),"back"),self.room_face(i),name(r),self.space());
         if !r.invited && !r.sealed() {
             if !r.group() && i != CAT && !r.request() && !r.outbound && !r.archived {
                 s += &tool("call", "cam", "静默视频邀请")
@@ -338,6 +354,16 @@ impl Desk {
                     }
                 )
             })
+        }
+        if let Some(g) = self.managed.get(&i).filter(|_| !r.archived) {
+            if !g.pending.is_empty() {
+                s += &actions(
+                    &format!("{} 人待接受邀请", g.pending.len()),
+                    &btn("card", "查看邀请"),
+                );
+            } else if r.people == 1 {
+                s += &actions("群里目前只有你。", &btn("manage-group", "邀请联系人"));
+            }
         }
         if !r.archived && r.muted_at(self.now) {
             s += &format!(
@@ -565,17 +591,9 @@ impl Desk {
         let mut body = String::new();
         let title = match self.panel {
             New => {
-                body += &hint("用聊天号直接联系，无需加好友。仅支持当前身份下的示例号码。");
-                body += &entry(
-                    "聊天号",
-                    &self.lookup,
-                    if self.work {
-                        "试试 1270"
-                    } else {
-                        "试试 2951 或 2719"
-                    },
-                    32,
-                );
+                body += &hint("输入六位用户号直接联系，无需加好友。");
+                let sample = &self.rooms[if self.work { 5 } else { OTHER }].number;
+                write!(body,"<textarea class='find-number' rows='1' inputmode='numeric' maxlength='6' aria-label='用户号' placeholder='试试 {sample}'>{}</textarea>",esc(&self.lookup)).unwrap();
                 body += &red("find", "按号码联系");
                 body += "<div class='options'>";
                 body += &action("new-group", "新建群聊");
@@ -583,37 +601,21 @@ impl Desk {
                 body += "</div><h4>示例联系人</h4>";
                 for (i, r) in self.rooms.iter().enumerate().filter(|(_, r)| {
                     r.work == self.work
+                        && !r.group()
+                        && (r.started || r.outbound)
                         && !r.number.is_empty()
                         && !r.request()
                         && !r.expired(self.now)
                 }) {
-                    body += &button(&format!("contact-{i}"), &link_profile(r), "contact-option");
+                    body += &button(
+                        &format!("contact-{i}"),
+                        &link_profile(r, self.room_face(i)),
+                        "contact-option",
+                    );
                 }
                 "开始聊天"
             }
-            NewGroup => {
-                body += &entry("群名称", &self.lookup, "给群聊起个名字", 32);
-                body += &hint(if self.work {
-                    "离线示例成员 · 周老师、林可"
-                } else {
-                    "离线示例成员 · 小满、陈一"
-                });
-                body += "<h4>自动归档</h4><div class='styles'>";
-                for (day, key, label) in [
-                    (1, "day", "一天后"),
-                    (7, "week", "七天后"),
-                    (0, "keep", "长期群"),
-                ] {
-                    body += &button(
-                        key,
-                        label,
-                        if day == self.temporary_days { "on" } else { "" },
-                    )
-                }
-                body += "</div>";
-                body += &red("create", "建立群聊");
-                "新建群聊"
-            }
+            NewGroup => return self.group_form(),
             Edit => {
                 body += &entry("昵称", &self.editing, "昵称", 18);
                 body += &format!(
@@ -651,7 +653,8 @@ impl Desk {
             Card => {
                 if let Some(i) = self.room {
                     let r = &self.rooms[i];
-                    body += &link_profile(r);
+                    body += &link_profile(r, self.room_face(i));
+                    body += &self.group_controls(i);
                     if r.group() {
                         body += &hint(if r.expires == 0 {
                             "长期群聊"
@@ -686,7 +689,11 @@ impl Desk {
                         body += &red("restore", "放回会话列表")
                     }
                 }
-                "聊天名片"
+                if self.room.is_some_and(|i| self.rooms[i].group()) {
+                    "群聊详情"
+                } else {
+                    "聊天名片"
+                }
             }
             Time => {
                 body += &hint("普通消息有五秒撤销时间。预约消息可在送出前取消。");
@@ -714,7 +721,7 @@ impl Desk {
             Video => {
                 if let Some(i) = self.room {
                     let r = &self.rooms[i];
-                    body += &link_profile(r);
+                    body += &link_profile(r, self.room_face(i));
                     body += &hint("只演示邀请流程，不启用相机或麦克风。");
                     match r.call {
                         0 => body += &red("call-invite", "发送静默视频邀请"),
@@ -732,7 +739,7 @@ impl Desk {
                 "视频邀请"
             }
             Help => {
-                body+="<div class='guide'><b>用一段对话试试</b><p>给小满发消息，五秒内撤回。点输入框旁的时钟，可以回复后静音。陈一还有一条视频邀请。</p><b>再换个身份</b><p>在生活和工作之间切换，看看各自的草稿、初次来信、群聊和广场。用生活号点「＋」输入 2951，试试只留一句话。</p><b>把时间调到深夜</b><p>点右上时钟，快进到 23:00。工作号默认预约到早上。试试到期的临时群和七天号码。</p><b>想要一点安静</b><p>点聊天标题设置免打扰。点盾牌暂时遮住整个应用。默认离线。启用个人 API 后，测试、提问和主动润色会联系你指定的服务。</p></div>";
+                body+="<div class='guide'><b>用一段对话试试</b><p>给小满发消息，五秒内撤回。点输入框旁的时钟，可以回复后静音。陈一还有一条视频邀请。</p><b>再换个身份</b><p>在生活和工作之间切换，看看各自的草稿、初次来信、群聊和广场。在生活号点「＋」，选择阿简或输入名片上的六位用户号。</p><b>把时间调到深夜</b><p>点右上时钟，快进到 23:00。工作号默认预约到早上。试试到期的临时群和七天号码。</p><b>想要一点安静</b><p>点聊天标题设置免打扰。点盾牌暂时遮住整个应用。默认离线。启用个人 API 后，测试、提问和主动润色会联系你指定的服务。</p></div>";
                 body += &action("stories", "回看 20 个对比场景");
                 "使用指引"
             }

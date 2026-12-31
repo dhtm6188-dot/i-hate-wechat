@@ -1,0 +1,75 @@
+/* The upper part stays aligned while the list of invitees scrolls. */
+.desk .group-form{width:min(560px,100%);padding:0;display:flex;flex-direction:column;max-height:min(94dvh,970px);overflow:hidden;background:#fffefe;color:#282d34;border-radius:24px;--edge:#e7dce0;--accent:#aa375b;--soft:#fcf0f4}
+.group-form .heading{margin:0 24px;padding:19px 0 14px;border-bottom:1px solid #f0eaed;flex:none}
+.group-form .heading h3{font-size:20px;font-weight:670}
+.group-form .heading .tool{margin-right:-7px}
+.group-fields{padding:0 24px 16px;overflow-y:auto;scrollbar-width:thin;overscroll-behavior:contain}
+.theme-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:2px 0 18px}
+.theme-grid button,.invite-choices button{border:1px solid var(--edge);border-radius:12px;background:white;display:flex;align-items:center;text-align:left;gap:12px;padding:13px;min-height:74px;min-width:0}
+.group-art{width:33px;height:33px;flex:none}
+.group-cover{border-radius:12px;width:42px;height:42px;background:#f6f5f5;display:grid;place-items:center;flex:none}
+.group-cover .group-art{width:75%;height:75%}
+.group-fields button:hover:not(:disabled){border-color:#cb96ac;color:#842a4d}
+.group-fields button[aria-pressed=true],.group-fields button[aria-checked=true]:not(:disabled){border-color:#c67594;background:var(--soft);box-shadow:0 0 0 1px #c6759430}
+.theme-grid b,.invite-choices b{display:block;font-size:14px;line-height:1.45;font-weight:640}
+.theme-grid small,.invite-choices small{display:block;color:#847284;margin-top:6px;font-size:12px;line-height:1.45}
+.group-name,.group-expiry b,.group-sizes label{font-size:14px;font-weight:600;color:#64575b}
+.group-name{display:block}
+.desk .group-name textarea{height:45px;margin:8px 0 12px;border:1px solid var(--edge);background:#fff;line-height:23px;padding:10px 12px;font-size:16px;font-weight:400}
+.group-sizes,.group-sizes label,.group-expiry{display:flex;align-items:center;gap:8px}
+.group-sizes button,.group-expiry button{height:35px;border-radius:9px;border:1px solid var(--edge);font-size:13px;color:#766575;padding:0 11px;white-space:nowrap}
+.group-sizes button[aria-pressed=true],.group-expiry button[aria-pressed=true]{color:var(--accent);font-weight:600}
+.group-sizes label{margin-left:auto;color:#333238;font-size:13px}
+.group-sizes input{width:63px;text-align:center;height:36px;border:1px solid var(--edge);border-radius:9px;background:#fff;font:inherit;font-size:16px;color:var(--ink);font-weight:500;appearance:textfield}
+.group-sizes input::-webkit-inner-spin-button,.group-sizes input::-webkit-outer-spin-button{appearance:none}
+.group-sizes input:invalid{border-color:var(--red)}
+.group-fields .group-tip,.group-submit small{display:block;color:#827481;margin-top:9px;font-size:12px;line-height:1.5}
+.group-expiry{margin:15px 0;padding:0 0 16px;border-bottom:1px solid #f0eaed}
+.group-expiry b{margin-right:6px}
+.group-fields .invite-toggle{font-size:14px;color:var(--accent);font-weight:600;min-height:27px}
+.invite-toggle+.group-tip{margin:3px 0 9px}
+.invite-choices{display:grid;gap:7px}
+.invite-choices button{min-height:56px;padding:9px 13px}
+.invite-choices .avatar{width:35px;height:35px}
+.invite-choices span{overflow-wrap:anywhere}
+.invite-choices small{margin-top:1px}
+.invite-choices i{border-radius:6px;display:grid;place-items:center;font-size:13px;font-style:normal;border:1px solid #ddced5;color:white;width:20px;height:20px;margin-left:auto;flex:none}
+.invite-choices [aria-checked=true] i{background:var(--accent);border-color:var(--accent)}
+.group-submit{flex:none;display:grid;gap:7px;border-top:1px solid #efe7ea;padding:12px 24px 18px;text-align:center}
+.group-submit small{margin:0}
+.group-submit .red{height:45px;background:#faedf2;border:1px solid #e6c8d6;color:#a42f53;font-size:16px}
+.group-submit .red:hover{background:#f4dbe5;color:#8c2344}
+.member-info{padding-top:12px;border-top:1px solid var(--line)}
+.pending-join{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:14px}
+.pending-join .plain{color:var(--red)}
+@media(max-width:580px){
+ .desk .group-form{border-radius:22px 22px 0 0;max-height:96dvh}
+ .group-form .heading{margin:0 16px;padding:10px 0}
+ .group-form .heading h3{font-size:18px}
+ .group-fields{padding:0 16px 12px}
+ .theme-grid{gap:8px;margin-bottom:14px}
+ .theme-grid button{padding:9px 8px;gap:7px;min-height:66px}
+ .theme-grid .group-art{width:25px;height:25px}
+ .theme-grid small{font-size:11.5px;margin-top:5px}
+ .group-sizes{flex-wrap:wrap}
+ .group-sizes label{width:100%;justify-content:center;gap:10px}
+ .group-sizes button{flex:1}
+ .group-fields .group-tip{font-size:12px}
+ .group-expiry{gap:6px;margin:12px 0;padding-bottom:12px}
+ .group-expiry b{margin-right:auto}
+ .group-expiry button{font-size:12px;padding:0 10px}
+ .group-submit{padding:9px 16px max(12px,env(safe-area-inset-bottom))}
+ .top .group-cover{width:32px;height:32px}
+}
+@media(max-width:360px){
+ .group-fields{padding-inline:12px}
+ .theme-grid small{font-size:10.5px}
+ .theme-grid .group-art{width:21px;height:21px}
+ .theme-grid button{padding:8px 6px;gap:4px}
+ .group-expiry button{padding-inline:6px}
+}
+@media(max-height:520px){
+ .group-form .heading{padding-block:4px}
+ .group-submit{padding-block:7px}
+ .group-submit small{display:none}
+}

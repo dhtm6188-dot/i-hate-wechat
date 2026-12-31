@@ -179,7 +179,7 @@ impl Experiments {
             _ => {}
         }
     }
-    pub(super) fn render(&self, num: usize, r: &Rules) -> String {
+    pub(super) fn render(&self, num: usize, r: &Rules, example_number: &str) -> String {
         let s = match num {
             6 => self.audience(r.shared_audience),
             7 => self.undo(r.undo_seconds),
@@ -190,7 +190,7 @@ impl Experiments {
             12 => self.archive(r.archive_at_end),
             13 => self.join(r.join_by_default),
             14 => self.target(r.lock_on_press),
-            15 => self.number(r.contact_days),
+            15 => self.number(r.contact_days, example_number),
             16 => self.mute(r.badge_when_muted),
             17 => self.reply(r.offer_snooze),
             18 => self.like(r.public_likes),
@@ -446,7 +446,7 @@ impl Experiments {
             + &button("open-group", &row(6, "周老师：开会了", "18:40"), "pick-row")
             + &note("按住小满，试试列表突然重排。也可以直接点群聊。")
     }
-    fn number(&self, days: Option<u8>) -> String {
+    fn number(&self, days: Option<u8>, example_number: &str) -> String {
         let mut s = top("送货联系");
         let Some(days) = days else {
             return s
@@ -461,7 +461,7 @@ impl Experiments {
                     + &actions(mini("issue", &format!("生成 {days} 天临时号"))))
             }
             Card::Active => {
-                s+=&format!("<div class='ticket'>送货专用 · 示例<b>T 6072</b>双方可见 · 有效期 {days} 天</div>");
+                s+=&format!("<div class='ticket'>送货专用 · 示例<b>{example_number}</b>双方可见 · 有效期 {days} 天</div>");
                 s += &actions(mini("expire", "模拟到期"))
             }
             Card::Expired => {
@@ -638,21 +638,25 @@ mod tests {
             "share",
         ];
         for (num, cmd) in (6..=20).zip(commands) {
-            let before = x.render(num, &BEFORE);
-            let after = x.render(num, &AFTER);
+            let before = x.render(num, &BEFORE, "123456");
+            let after = x.render(num, &AFTER, "123456");
             assert_ne!(DIFF[num - 1].0, DIFF[num - 1].1);
             assert_ne!(before, after);
             assert!(after.contains(&format!("data-act='{cmd}'")));
             x.update(num, cmd, "示例文字", false);
-            assert_ne!(after, x.render(num, &AFTER), "unchanged {num}");
-            assert_eq!(before, x.render(num, &BEFORE), "left side changed {num}");
+            assert_ne!(after, x.render(num, &AFTER, "123456"), "unchanged {num}");
+            assert_eq!(
+                before,
+                x.render(num, &BEFORE, "123456"),
+                "left side changed {num}"
+            );
         }
     }
     #[test]
     fn holding_is_not_delivery() {
         let mut x = Experiments::default();
         x.update(7, "hold", "<em>七点</em>", false);
-        assert!(x.render(7, &AFTER).contains("&lt;em&gt;七点"));
+        assert!(x.render(7, &AFTER, "123456").contains("&lt;em&gt;七点"));
         x.update(7, "undo", "", false);
         x.update(7, "deliver", "", false);
         assert!(x.delivery == Delivery::Draft);
@@ -669,11 +673,11 @@ mod tests {
         let mut x = Experiments::default();
         x.update(20, "share", "", false);
         for snippet in ["复查报告", "妈妈", "avatar"] {
-            assert!(!x.render(20, &AFTER).contains(snippet));
-            assert!(x.render(20, &BEFORE).contains(snippet));
+            assert!(!x.render(20, &AFTER, "123456").contains(snippet));
+            assert!(x.render(20, &BEFORE, "123456").contains(snippet));
         }
         x.update(20, "share", "", false);
-        assert!(x.render(20, &AFTER).contains("复查报告"));
+        assert!(x.render(20, &AFTER, "123456").contains("复查报告"));
     }
     #[test]
     fn cancellation_and_restoring_notifications_do_not_send_again() {
@@ -685,6 +689,9 @@ mod tests {
         x.update(17, "snooze", "", false);
         x.update(17, "snooze", "", false);
         assert!(x.replied && !x.snoozed);
-        assert_eq!(x.render(17, &AFTER).matches("收到了！").count(), 1);
+        assert_eq!(
+            x.render(17, &AFTER, "123456").matches("收到了！").count(),
+            1
+        );
     }
 }

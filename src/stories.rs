@@ -213,12 +213,18 @@ impl Model {
     fn phone(&self, old: bool) -> String {
         let r = if old { &BEFORE } else { &AFTER };
         match self.story.index {
-            0 => profile(r.profile_footer == Footer::TimelineLine),
+            0 => profile(
+                r.profile_footer == Footer::TimelineLine,
+                &self.desk.rooms[0].number,
+            ),
             1 => self.typing(r.show_typing),
             2 => self.intro(r.require_friendship),
             3 => self.tidy(r.delete_contact),
             4 => self.feed(r.show_subscriptions),
-            n => self.story.extra.render(n + 1, r),
+            n => self
+                .story
+                .extra
+                .render(n + 1, r, &self.desk.rooms[12].number),
         }
     }
     fn typing(&self, old: bool) -> String {
@@ -263,7 +269,7 @@ impl Model {
             return format!("{}<div class='contact'>{}<div><b>周经理</b><small>来自群聊「会务组」</small></div></div><div class='request-text'>我是周经理，通过一下。</div><div class='settings-row'>设置备注和标签 <span>›</span></div><div class='ghost-accept'>通过朋友验证</div>",top("朋友验证"),avatar(5));
         }
         let mut s = top("初次来信");
-        write!(s,"<div class='contact'>{}<div><b>周经理</b><small>发给我的工作号 · 8016</small></div></div>",avatar(5)).unwrap();
+        write!(s,"<div class='contact'>{}<div><b>周经理</b><small>发给我的工作号 · {}</small></div></div>",avatar(5),self.desk.own_numbers[1]).unwrap();
         s += "<div class='envelope'>";
         match self.story.received {
             Some(Accepted) => {
@@ -350,7 +356,7 @@ const LINE: &str = "<div class='lonely-line' aria-label='动态列表里只有�
 fn contact_button() -> String {
     button("personal", "发消息", "mini")
 }
-fn profile(old: bool) -> String {
+fn profile(old: bool, number: &str) -> String {
     let mut s = String::from("<div class='landscape'>");
     // Keep gradient references local to each illustration, even when the other one is hidden.
     let art = include_str!("../ui/lake.svg");
@@ -368,7 +374,7 @@ fn profile(old: bool) -> String {
     if old {
         s += LINE
     } else {
-        s += "<div class='profile-meta'>聊天号　6028</div><div class='p-actions'>";
+        s += &format!("<div class='profile-meta'>用户号　{number}</div><div class='p-actions'>");
         s += &contact_button();
         s += "</div>"
     }

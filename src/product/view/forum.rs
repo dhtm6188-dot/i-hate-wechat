@@ -97,7 +97,7 @@ impl Desk {
                   {picture}
                   <span class='post-meta'>
                     <span class='post-byline'>
-                      <b>{nickname}</b><span class='number-chip'># {number}</span>{topics}
+                      <b>{nickname}</b><span class='number-chip'>用户号 {number}</span>{topics}
                     </span>
                     <small class='post-stamp'>{when} · {kind}</small>
                   </span>
@@ -162,7 +162,7 @@ impl Desk {
             .filter(|r| r.work == self.work && r.started && (r.invited || r.letter == Some(Sealed)))
             .count();
         let mut s=format!("<div class='sheet-page square'><section class='board-wrap'><div class='board-top'><div><h2>聊天广场</h2>{}</div>{}</div><p class='intro'>分享日常，问个问题，找个聊得来的人。</p>",btn("guide","使用须知"),button("compose",if self.me().post.is_empty(){"＋ 发布内容"}else{"继续写草稿"},"new-post"));
-        write!(s,"<div class='board-search'>{}<input aria-label='搜索广场' type='search' maxlength='60' placeholder='搜话题、内容、昵称或聊天号' value='{}'>{}{}</div>",symbol("search"),esc(&b.query),if b.applied.is_empty(){String::new()}else{tool("clear-search","close","清除搜索")},button("search","搜索","new-post")).unwrap();
+        write!(s,"<div class='board-search'>{}<input aria-label='搜索广场' type='search' maxlength='60' placeholder='搜话题、内容、昵称或用户号' value='{}'>{}{}</div>",symbol("search"),esc(&b.query),if b.applied.is_empty(){String::new()}else{tool("clear-search","close","清除搜索")},button("search","搜索","new-post")).unwrap();
         write!(
             s,
             "<div class='board-meta'>{}<div>{}{}</div></div>",
@@ -355,7 +355,7 @@ impl Desk {
                         _ => "一起交流工作方法，分享有用的小经验。",
                     }
                 };
-                write!(s,"<div class='bio-card'>{}<h2>{}</h2><small>{}号 · 聊天号 {}</small><p>{}</p></div>",self.author_face(id),esc(self.author_name(id)),self.space(),self.number_for(id),esc(about)).unwrap();
+                write!(s,"<div class='bio-card'>{}<h2>{}</h2><small>{}号 · 用户号 {}</small><p>{}</p></div>",self.author_face(id),esc(self.author_name(id)),self.space(),self.number_for(id),esc(about)).unwrap();
                 if mine {
                     s += &red("bio", "编辑简介");
                     s += &btn("me", "修改昵称与头像")

@@ -38,6 +38,7 @@ fn main() -> std::io::Result<()> {
         .replace("/*TOUR*/", &fs::read_to_string("ui/tour.css")?)
         .replace("/*DESK*/", &fs::read_to_string("ui/desk.css")?)
         .replace("/*SOCIAL*/", &fs::read_to_string("ui/forum.css")?)
+        .replace("/*GROUP*/", &fs::read_to_string("ui/group.css")?)
         .replace("/*JS*/", &fs::read_to_string("ui/bridge.js")?)
         .replace("/*ASSISTANT*/", &fs::read_to_string("ui/assistant.js")?);
     for (tag, file) in [
